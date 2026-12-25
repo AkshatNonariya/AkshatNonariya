@@ -27,6 +27,7 @@ Building local-first AI tools, automation workflows, and practical software.
 
 | Project | Engineering focus | Technology |
 | :--- | :--- | :--- |
+| [**Driftlight Colony**](./driftlight-colony) | Original isometric browser strategy game, procedural sectors, automated production and CrazyGames SDK adapter | JavaScript · Canvas · HTML5 | 
 | [**Wan Studio**](./wan-studio) | Local Wan2.2 video inference dashboard, queue management, job logs, GPU preflight and reproducible generation settings | Python · JavaScript · Wan2.2 |
 | [**Daily Flow AI**](https://github.com/AkshatNonariya/daily-flow-ai) | Energy-aware daily planning, task management, AI coaching and user-scoped backend workflows | React · TypeScript · Supabase · Edge Functions |
 | [**Pirate: Bubble Shooter**](https://github.com/AkshatNonariya/pirate-bubble-) | Browser-based game prototype with physics, progression, local save systems and optional Firebase integration | React · TypeScript · Canvas · Firebase |

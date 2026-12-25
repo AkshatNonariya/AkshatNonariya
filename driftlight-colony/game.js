@@ -1,0 +1,55 @@
+import {newGame,current,SECTORS,RES,BUILDINGS,CONTRACTS,contractList,grid,canPay,reason,build,upgrade,upgradeCost,salvage,scan,tick,claim,launch,launchCost,validateSave,tileAt} from './engine.js';
+import {Renderer,icon} from './render.js';
+import * as platform from './sdk.js';
+const $=id=>document.getElementById(id);
+const types=['drill','solar','refinery','relay','habitat'];
+const labels={ore:'ore',alloy:'alloy',crystal:'crystal',signal:'signal'};
+const glyph={ore:'◆',alloy:'▰',crystal:'✦',signal:'⌁'};
+const fmtCost=c=>Object.entries(c).filter(([k,v])=>v>0).map(([k,v])=>glyph[k]+' '+v+' '+labels[k]).join(' · ');
+await platform.initialize();
+let game=platform.load();if(!validateSave(game))game=newGame();
+let s=current(game),selected=null,hover=null,blueprint=s.contract===0?'drill':null,paused=false,muted=!!game.settings?.muted,toastTimer,last=performance.now(),lastUI=0,lastSave=0,t=0,audio=null;
+const renderer=new Renderer($('world'));
+function audioCue(ok=true){if(muted)return;try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(ok?540:190,audio.currentTime);o.frequency.exponentialRampToValueAtTime(ok?760:115,audio.currentTime+.1);g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.13)}catch{}}
+function notify(msg,ok=true){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600);audioCue(ok)}
+function persist(){game.savedAt=Date.now();game.settings={muted};$('saveState').textContent=platform.save(game)?(platform.isConnected()?'CLOUD SAVE':'SAVED LOCALLY'):'SAVE UNAVAILABLE'}
+function selectType(type){blueprint=blueprint===type?null:type;selected=null;update();$('hint').textContent=blueprint?BUILDINGS[type].desc+' Select a tile.':'Select a tile to inspect.'}
+for(const [i,type] of types.entries()){const b=BUILDINGS[type],btn=document.createElement('button');btn.className='blueprint';btn.dataset.type=type;btn.title=b.desc;btn.setAttribute('aria-label',b.name+', '+fmtCost(b.cost));btn.innerHTML='<img class="bpicon" alt="" src="'+icon(type)+'"><div><strong>'+b.name+'</strong><small class="cost">'+fmtCost(b.cost)+'</small></div><span class="number">'+(i+1)+'</span>';btn.addEventListener('click',()=>selectType(type));$('buildbar').append(btn)}
+function update(){
+ for(const k of RES)$(k).textContent=Math.floor(s.resources[k]+1e-6).toLocaleString('en');const p=grid(s);
+ $('powerValue').textContent=p.demand+' / '+p.supply.toFixed(p.supply%1?1:0);$('powerBar').style.width=Math.min(100,p.demand/Math.max(p.supply,1)*100)+'%';$('powerBar').style.background=p.factor<1?'#f0aa7b':'';$('powerStatus').textContent=p.factor<1?'OVERLOAD':'STABLE';$('powerStatus').style.color=p.factor<1?'#f0aa7b':'';$('powerHint').textContent=p.factor<1?'Reduced output: '+Math.round(p.factor*100)+'%. Add solar fields.':'All systems operational';
+ const c=contractList(s)[s.contract];$('missionCount').textContent=String(Math.min(s.contract+1,5)).padStart(2,'0')+' / 05';$('missionTitle').textContent=c?.title||'Sector complete';$('missionDesc').textContent=c?.desc||'Launch your next expedition when ready.';$('missionBar').style.width=(s.contract+(c?.test(s)?1:0))/CONTRACTS.length*100+'%';$('reward').textContent=c?'Reward: '+fmtCost(c.reward):'All contracts fulfilled';$('claim').disabled=!c||!c.test(s);$('claim').textContent=c?'Claim reward':'Completed';
+ $('sectorNo').textContent=String(s.index+1).padStart(2,'0');$('sectorName').textContent=SECTORS[s.index].name;$('sectorSubtitle').textContent=SECTORS[s.index].subtitle+' · '+Math.round(SECTORS[s.index].solar*100)+'% sunlight';$('sectorProgress').textContent=game.sectors.length+' / 3';
+ if($('sectors').dataset.signature!==game.sectors.length+':'+game.active){$('sectors').dataset.signature=game.sectors.length+':'+game.active;$('sectors').replaceChildren();SECTORS.forEach((sec,i)=>{const b=document.createElement('button');b.textContent='0'+(i+1);b.title=sec.name;b.setAttribute('aria-label',sec.name);b.classList.toggle('active',i===game.active);b.disabled=i>=game.sectors.length;b.onclick=()=>switchSector(i);$('sectors').append(b)})}
+ $('launch').disabled=s.contract<CONTRACTS.length||!canPay(s,launchCost)||game.active!==game.sectors.length-1||game.completed;$('launch').textContent=game.completed?'Expedition accomplished':s.index===2?'Activate beacon':'Launch expedition';$('launch').title='Requires '+fmtCost(launchCost)+' and all contracts.';
+ const tile=selected?tileAt(s,selected.x,selected.y):null;$('tileCoords').textContent=tile?tile.x+', '+tile.y:'—';
+ $('tileName').textContent=tile?.building?BUILDINGS[tile.building.type].name+' · Lv '+tile.building.level:tile?({ore:'Ore deposit',crystal:'Crystal vein',rock:'Basalt ground',anomaly:tile.scanned?'Surveyed anomaly':'Uncharted anomaly'}[tile.terrain]):'Choose a tile';
+ $('tileDesc').textContent=tile?.building?BUILDINGS[tile.building.type].desc:tile?({ore:'Place an extractor here.',crystal:'Place an extractor for research fuel.',rock:'Clear ground for construction.',anomaly:tile.scanned?'Clear ground for construction.':'Survey for a one-time supply cache.'}[tile.terrain]):'Inspect deposits and structures.';
+ const uc=upgradeCost(tile);$('upgrade').hidden=!uc;$('upgrade').disabled=!uc||!canPay(s,uc);$('upgrade').title=uc?'Upgrade: '+fmtCost(uc):'';$('salvage').hidden=!tile?.building||tile.building.type==='core';$('scan').hidden=!tile||tile.terrain!=='anomaly'||tile.scanned;
+ document.querySelectorAll('.blueprint').forEach(btn=>{const type=btn.dataset.type;btn.classList.toggle('selected',blueprint===type);btn.classList.toggle('unaffordable',!canPay(s,BUILDINGS[type].cost));btn.setAttribute('aria-pressed',String(blueprint===type))});
+ $('mute').textContent=muted?'×♪':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');$('mute').setAttribute('aria-pressed',String(muted));
+}
+function switchSector(i){if(i>=game.sectors.length)return;game.active=i;s=current(game);selected=null;hover=null;blueprint=null;renderer.zoom=1;persist();update();notify('Entered '+SECTORS[i].name)}
+function act(tile){if(paused||!tile)return;selected=tile;if(blueprint&&!tile.building){const err=build(s,tile,blueprint);if(err){notify(err,false)}else{notify(BUILDINGS[blueprint].name+' operational');blueprint=null;persist();$('hint').textContent='Select another blueprint or inspect a tile.'}}else{blueprint=null;$('hint').textContent=tile.building?'Inspect, upgrade or salvage your structure.':tile.terrain==='anomaly'&&!tile.scanned?'Survey this anomaly for supplies.':'Select a blueprint to construct.'}update()}
+const world=$('world');
+world.addEventListener('pointermove',e=>{const r=world.getBoundingClientRect();hover=renderer.hit(s,e.clientX-r.left,e.clientY-r.top)});
+world.addEventListener('pointerleave',()=>hover=null);
+world.addEventListener('pointerup',e=>{if(e.button!==0)return;const r=world.getBoundingClientRect();act(renderer.hit(s,e.clientX-r.left,e.clientY-r.top))});
+world.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' '].includes(e.key)){e.preventDefault();const tile=selected||tileAt(s,4,4);if(e.key==='Enter'||e.key===' '){act(tile);return}const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];selected=tileAt(s,tile.x+delta[0],tile.y+delta[1])||tile;update()}});
+function zoom(v){renderer.zoom=Math.max(.75,Math.min(1.15,v))}$('zoomIn').onclick=()=>zoom(renderer.zoom+.1);$('zoomOut').onclick=()=>zoom(renderer.zoom-.1);$('zoomReset').onclick=()=>zoom(1);
+$('claim').onclick=()=>{if(claim(s)){notify('Contract complete! Supplies delivered.');persist();update()}};
+$('upgrade').onclick=()=>{const err=upgrade(s,selected);if(!err){notify('Structure upgraded');persist()}else notify(err,false);update()};
+$('salvage').onclick=()=>{if(salvage(s,selected)){notify('Structure salvaged · 65% base materials recovered');persist();update()}};
+$('scan').onclick=()=>{if(scan(s,selected)){notify('Anomaly surveyed · supply cache recovered');persist();update()}};
+$('launch').onclick=()=>{if(launch(game)){if(game.completed){persist();update();openModal('Expedition accomplished','<p>You established three outposts and activated the deep-space beacon. Your colonies remain available to develop. Continue building or start a fresh seeded expedition.</p>',true)}else{switchSector(game.active);notify(SECTORS[s.index].story)}}};
+$('mute').onclick=()=>{muted=!muted;persist();update()};
+function openModal(title,body,reset=false){if($('modal').open)return;paused=true;platform.stop();persist();$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('newGame').hidden=!reset;$('modal').showModal()}
+$('modal').addEventListener('close',()=>{paused=false;last=performance.now();platform.start();update()});
+$('pause').onclick=()=>openModal('Expedition paused','<p>Your colony is safely paused. Progress is saved on this device or your connected CrazyGames profile.</p>',true);
+$('help').onclick=()=>openModal('How to play','<ol><li>Choose <strong>Extractor</strong> and select an orange ore tile. Claim your first contract.</li><li>Build solar fields for power and forges to turn ore into alloy.</li><li>Harvest purple crystal deposits and build signal arrays for research.</li><li>Complete five contracts to unlock the next sector. Survey teal anomalies for extra resources.</li></ol><p>Click or tap tiles to inspect structures. Upgrade them or salvage them for materials. Keyboard: 1–5 select a blueprint, arrows select map tiles, Enter builds or inspects, Escape clears selection.</p>');
+$('newGame').onclick=()=>{if(!$('modal').dataset.confirm){$('modal').dataset.confirm='yes';$('modalTitle').textContent='Start over?';$('modalBody').innerHTML='<p>This replaces the current saved expedition with a new asteroid layout. Resume to keep your existing colony.</p>';$('newGame').textContent='Confirm new expedition';return}game=newGame();s=current(game);selected=null;hover=null;blueprint='drill';renderer.zoom=1;persist();$('modal').close();notify('A fresh frontier awaits.')};
+$('modal').addEventListener('close',()=>{delete $('modal').dataset.confirm;$('newGame').textContent='New expedition'});
+document.addEventListener('keydown',e=>{if(paused||e.repeat)return;if(/^[1-5]$/.test(e.key))selectType(types[Number(e.key)-1]);if(e.key==='Escape'){blueprint=null;selected=null;update()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();last=performance.now()});window.addEventListener('pagehide',persist);
+function frame(now){const dt=Math.min((now-last)/1000,.25);last=now;if(!paused&&!document.hidden){t+=dt;for(const sector of game.sectors)tick(sector,dt);if(now-lastUI>200){update();lastUI=now}if(now-lastSave>5000){persist();lastSave=now}}renderer.render(s,t,selected,hover,blueprint);requestAnimationFrame(frame)}
+update();persist();platform.start();requestAnimationFrame(frame);

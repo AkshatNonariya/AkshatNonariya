@@ -1,0 +1,36 @@
+name: Driftlight Colony tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'driftlight-colony/**'
+      - '.github/workflows/driftlight.yml'
+  pull_request:
+    paths:
+      - 'driftlight-colony/**'
+      - '.github/workflows/driftlight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: driftlight-colony
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Simulation and syntax tests
+        run: npm test && npm run check
+      - name: Install browser test tooling (not game runtime)
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Install Chromium for testing
+        run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile smoke tests
+        run: node tests/browser-smoke.cjs

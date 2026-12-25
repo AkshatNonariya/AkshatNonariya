@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09121b"><title>Driftlight Colony</title><link rel="stylesheet" href="./style.css"></head>
+<body><div id="game">
+<header class="top"><div class="brand"><span class="mark">◈</span><div><h1>DRIFTLIGHT <span>COLONY</span></h1><small>THE FRONTIER IS YOURS</small></div></div>
+<div class="resources" aria-label="Resources"><div class="resource"><i class="ore">◆</i><div><small>ORE</small><strong id="ore">85</strong></div></div><div class="resource"><i class="alloy">▰</i><div><small>ALLOY</small><strong id="alloy">22</strong></div></div><div class="resource"><i class="crystal">✦</i><div><small>CRYSTAL</small><strong id="crystal">8</strong></div></div><div class="resource"><i class="signal">⌁</i><div><small>SIGNAL</small><strong id="signal">0</strong></div></div></div>
+<div class="actions"><button id="mute" title="Toggle sound" aria-label="Mute sound">♪</button><button id="pause" title="Pause" aria-label="Pause">Ⅱ</button><button id="help" title="How to play" aria-label="How to play">?</button></div></header>
+<main><section class="viewport" aria-label="Isometric colony">
+<canvas id="world" tabindex="0" aria-label="Asteroid map. Use arrow keys to select tiles and Enter to build or inspect."></canvas>
+<div class="maphead"><span class="eyebrow"><i></i> SECTOR <b id="sectorNo">01</b> / 03</span><h2 id="sectorName">The Shale Belt</h2><p id="sectorSubtitle">First light</p></div>
+<div class="maplegend"><span><b class="ore">◆</b> Ore</span><span><b class="crystal">✦</b> Crystal</span><span><b class="signal">◎</b> Anomaly</span></div>
+<div class="mapbottom"><div class="hint" id="hint">Select an extractor and place it on an ore deposit.</div><div class="zoom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomReset" aria-label="Reset zoom">⌂</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</section><aside class="sidebar"><section class="panel mission"><div class="panel-title"><span>MISSION LOG</span><span id="missionCount">01 / 05</span></div><h3 id="missionTitle">First extraction</h3><p id="missionDesc">Construct an extractor on an ore deposit.</p><div class="progress"><div id="missionBar"></div></div><div id="reward" class="reward"></div><button class="primary" id="claim">Claim reward</button></section>
+<section class="panel power"><div class="panel-title"><span>POWER GRID</span><b id="powerStatus">STABLE</b></div><div class="power-val"><span id="powerValue">0 / 6</span><small> kW</small></div><div class="progress"><div id="powerBar"></div></div><p id="powerHint">All systems operational</p></section>
+<section class="panel inspector"><div class="panel-title"><span>TILE INSPECTOR</span><span id="tileCoords">—</span></div><h3 id="tileName">Choose a tile</h3><p id="tileDesc">Inspect deposits and structures.</p><div class="tilebuttons"><button id="upgrade" hidden>Upgrade</button><button id="salvage" hidden>Salvage</button><button id="scan" hidden>Survey anomaly</button></div></section>
+<section class="panel travel"><div class="panel-title"><span>STAR CHART</span><span id="sectorProgress">1 / 3</span></div><div id="sectors"></div><button id="launch" class="secondary" disabled>Launch expedition</button></section></aside></main>
+<footer><div class="buildtop"><div><b>CONSTRUCTION</b><span> Select a blueprint, then a tile.</span></div><small id="saveState">LOCAL SAVE</small></div><div class="buildbar" id="buildbar"></div></footer>
+</div>
+<dialog id="modal"><form method="dialog"><div class="panel-title"><span>DRIFTLIGHT COLONY</span><button value="close" aria-label="Close">×</button></div><h2 id="modalTitle">Paused</h2><div id="modalBody"></div><div class="modalactions"><button id="resume" value="close" class="primary">Resume</button><button id="newGame" type="button" class="secondary" hidden>New expedition</button></div></form></dialog>
+<script type="module" src="./game.js"></script></body></html>
