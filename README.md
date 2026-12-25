@@ -2,6 +2,8 @@
 
 # Akshat Nonariya
 
+![Terminal-style ASCII portrait of Akshat Nonariya with AI engineering profile](./profile-art/terminal-profile.png)
+
 **AI Engineer · Python Developer · Applied AI & Full-Stack Development**
 
 Building local-first AI tools, automation workflows, and practical software.
