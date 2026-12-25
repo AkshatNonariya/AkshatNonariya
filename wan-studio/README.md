@@ -8,6 +8,8 @@ A local-first video generation workspace for the official [Wan2.2](https://githu
 - TI2V-5B, T2V-A14B, and I2V-A14B model selection with task-specific resolutions.
 - Reference image uploads; frame count, steps, seed, and memory-saving controls.
 - Actual `nvidia-smi` GPU telemetry and checkpoint-directory detection.
+- On-demand Python/PyTorch/CUDA preflight probe (actual configured interpreter).
+- Reuse previous generation settings; random seeds are resolved and stored before inference. Reattach the original image for repeat image jobs.
 - Single-GPU inference queue (up to eight active jobs), cancellation, persisted job history, logs, MP4 preview and download.
 
 No render is simulated. The app calls the installed official `generate.py` CLI with a Python subprocess. Speech-to-video and Wan-Animate are not included in this version.
@@ -62,6 +64,8 @@ To run other checkpoints, download the original weights from [Wan-AI on Hugging 
 ```sh
 python server.py --wan-dir /path/to/Wan2.2 --models-dir /path/to/models --python /path/to/venv/bin/python --port 7860
 ```
+
+Use **Run preflight** in System overview to inspect Python, PyTorch, CUDA and FlashAttention availability.
 
 Checkpoint detection checks that a directory exists and contains files, not that every weight is valid. Physical GPU telemetry is not a substitute for verifying CUDA-enabled PyTorch. Use the runtime log if inference fails.
 

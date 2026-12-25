@@ -104,6 +104,20 @@ class StudioTests(unittest.TestCase):
         self.request(f"/api/jobs/{slow['id']}/cancel", {})
         self.wait(slow["id"], "cancelled")
 
+    def test_random_seed_is_recorded(self):
+        with patch("server.secrets.randbelow", return_value=789):
+            job = self.studio.submit({**REQUEST, "seed": -1})
+        self.assertEqual(job["seed"], 789)
+        self.wait(job["id"], "completed")
+        self.assertEqual(self.studio.get(job["id"])["seed"], 789)
+
+    def test_preflight(self):
+        with patch("server.subprocess.run") as run:
+            run.return_value.stdout = '{"python":"3.12","torch":"2.4","cudaVersion":"12.4","cudaReady":true,"flashAttention":true}'
+            code, body = self.request("/api/preflight")
+        self.assertEqual(code, 200)
+        self.assertTrue(json.loads(body)["runtime"]["cudaReady"])
+
     def test_failure(self):
         job = self.studio.submit({**REQUEST, "prompt": "fail"})
         self.wait(job["id"], "failed")

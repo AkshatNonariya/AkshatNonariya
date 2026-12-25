@@ -105,6 +105,7 @@ function renderJobs(){
 function updatePreview(){
   const job=state.jobs.find(j=>j.id===state.selected);
   const video=$("video"),download=$("download");
+  $("reuse").hidden=!job;
   $("cancel").hidden=!job||!["queued","running"].includes(job.status);
   $("cancel").disabled=!state.online;
   download.hidden=!job||job.status!=="completed";
@@ -112,7 +113,7 @@ function updatePreview(){
   $("jobStatus").className="status-tag "+(job?.status||"neutral");
   put("jobStatus",job?capitalize(job.status):"No job");
   put("previewSubtitle",job?job.prompt.slice(0,100):"Select a job to view its result.");
-  put("jobMeta",job?[fmt(job.size),job.frames+" frames",state.models[job.model]?.name||job.model].join(" · "):"No output selected");
+  put("jobMeta",job?[fmt(job.size),job.frames+" frames",state.models[job.model]?.name||job.model,"seed "+job.seed].join(" · "):"No output selected");
   if(job?.status==="completed"){
     const src="/api/jobs/"+job.id+"/video";
     if(displayedVideo!==src){video.src=src;displayedVideo=src;}
@@ -211,6 +212,33 @@ $("cancel").addEventListener("click",async ()=>{
     renderJobs();updatePreview();
   }catch(error){put("previewDescription",error.message);}
   finally{refresh();}
+});
+$("reuse").addEventListener("click",()=>{
+  const job=state.jobs.find(item=>item.id===state.selected);
+  if(!job)return;
+  setMode(job.mode);
+  $("model").value=job.model;populateSizes();
+  $("size").value=job.size;$("frames").value=String(job.frames);
+  $("steps").value=job.steps;$("seed").value=job.seed;$("offload").checked=job.offload;
+  $("prompt").value=job.prompt;$("prompt").dispatchEvent(new Event("input"));
+  if(job.mode==="image"){
+    $("image").value="";$("image").dispatchEvent(new Event("change"));
+    formError="Choose the original reference image to reproduce this job.";updateReady();
+  }
+  $("generateForm").scrollIntoView({behavior:"smooth"});
+  $("prompt").focus({preventScroll:true});
+});
+$("preflight").addEventListener("click",async()=>{
+  const button=$("preflight"),out=$("preflightResult");
+  button.disabled=true;out.hidden=false;out.textContent="Checking the configured Python environment and CUDA…";
+  try{
+    const r=await api("/api/preflight");
+    const runtime=r.runtime;
+    const details=runtime?["Python "+runtime.python,"PyTorch "+runtime.torch,"CUDA "+(runtime.cudaReady?"ready":"not available"),"CUDA build "+(runtime.cudaVersion||"none"),"FlashAttention "+(runtime.flashAttention?"detected":"not detected")]:[r.runtimeError||"Python probe unavailable"];
+    details.push(r.engine?"Wan source detected":"Wan source missing",r.gpus.length+" NVIDIA GPU(s) detected",Object.values(r.models).filter(Boolean).length+" checkpoint folder(s) found");
+    out.textContent=details.join(" · ");
+  }catch(error){out.textContent="Preflight unavailable: "+error.message;}
+  finally{button.disabled=false;}
 });
 $("refresh").addEventListener("click",()=>refresh());
 populateModels();

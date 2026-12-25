@@ -1,10 +1,14 @@
+<div align="center">
+
 # Akshat Nonariya
 
-**AI Engineer · Python Developer · Applied AI & Web Development**
+**AI Engineer · Python Developer · Applied AI & Full-Stack Development**
 
-I am interested in building practical AI-powered tools, experimenting with generative models, and turning technical ideas into accessible software. My focus is the intersection of machine learning, automation, and modern web applications.
+Building local-first AI tools, automation workflows, and practical software.
 
-[GitHub repositories](https://github.com/AkshatNonariya?tab=repositories) · [Contribution activity](https://github.com/AkshatNonariya?tab=overview) · [Email](mailto:nonariyaakshat@gmail.com)
+[Repositories](https://github.com/AkshatNonariya?tab=repositories) · [Contribution activity](https://github.com/AkshatNonariya?tab=overview) · [Contact](mailto:nonariyaakshat@gmail.com)
+
+</div>
 
 ---
 
@@ -12,33 +16,32 @@ I am interested in building practical AI-powered tools, experimenting with gener
 
 | Applied AI | Software engineering |
 | :--- | :--- |
-| Generative AI and multimodal models | Python and JavaScript |
-| AI inference workflows and automation | React, TypeScript and web interfaces |
-| AI model experimentation and integration | API integration and application development |
-| AI product prototyping | Developer tools and local-first applications |
+| Generative AI and model inference | Python · JavaScript · TypeScript |
+| Workflow automation and AI integrations | React · Web APIs · Local applications |
+| AI-enabled product prototyping | Supabase · Firebase · Data access |
+| Model runtime diagnostics | Testing · CI · Secure configuration |
 
 ## Selected projects
 
-| Project | Description | Stack |
+| Project | Engineering focus | Technology |
 | :--- | :--- | :--- |
-| [**Wan Studio**](./wan-studio) | Local control panel for the open-source Wan2.2 text-to-video and image-to-video engine, with inference logs and GPU telemetry. GPU inference requires separately installed models and hardware. | Python · HTML · CSS · JavaScript |
-| [**Pirate: Bubble Shooter**](https://github.com/AkshatNonariya/pirate-bubble-) | Celestial-themed browser game project with level progression and leaderboard features described in the project metadata. | TypeScript · React · Firebase |
+| [**Wan Studio**](./wan-studio) | Local Wan2.2 video inference dashboard, queue management, job logs, GPU preflight and reproducible generation settings | Python · JavaScript · Wan2.2 |
+| [**Daily Flow AI**](https://github.com/AkshatNonariya/daily-flow-ai) | Energy-aware daily planning, task management, AI coaching and user-scoped backend workflows | React · TypeScript · Supabase · Edge Functions |
+| [**Pirate: Bubble Shooter**](https://github.com/AkshatNonariya/pirate-bubble-) | Browser-based game prototype with physics, progression, local save systems and optional Firebase integration | React · TypeScript · Canvas · Firebase |
 
-Explore my other work in the [repository collection](https://github.com/AkshatNonariya?tab=repositories).
+## How I build
 
-## Currently exploring
+- **Applied AI:** connect models to workflows through understandable, usable interfaces.
+- **Engineering quality:** automated tests, repeatable builds, clear setup guides and dependency checks.
+- **Security:** isolate credentials, authenticate sensitive APIs and enforce user-scoped data access.
+- **Iteration:** develop and verify locally before deploying; distinguish prototypes from production systems.
 
-- Local and open-weight generative AI models
-- AI workflow automation and developer tooling
-- Building intuitive interfaces for complex model pipelines
-- Reliable, maintainable application architecture
+## Current focus
 
-## Let's connect
+Working on local open-weight generative AI tooling, reliable inference workflows, and stronger security and quality practices across my projects.
 
-Open to collaborating on applied AI, Python, automation, and web development projects.
+## Contact
 
-[Contact me by email](mailto:nonariyaakshat@gmail.com) · [Follow my GitHub activity](https://github.com/AkshatNonariya)
+Open to collaborating on applied AI, Python development, and AI automation projects.
 
----
-
-<sub>Building practical tools, learning continuously, and documenting the journey.</sub>
+[Email me](mailto:nonariyaakshat@gmail.com) · [Browse my repositories](https://github.com/AkshatNonariya?tab=repositories)

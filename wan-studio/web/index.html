@@ -75,7 +75,7 @@
               </div>
               <video id="video" controls playsinline preload="metadata" hidden></video>
             </div>
-            <div class="preview-footer"><span id="jobMeta">No output selected</span><div class="preview-actions"><button type="button" class="secondary" id="cancel" hidden>Cancel job</button><a class="secondary" id="download" download hidden>Download MP4 ↓</a></div></div>
+            <div class="preview-footer"><span id="jobMeta">No output selected</span><div class="preview-actions"><button type="button" class="secondary" id="reuse" hidden>Reuse settings</button><button type="button" class="secondary" id="cancel" hidden>Cancel job</button><a class="secondary" id="download" download hidden>Download MP4 ↓</a></div></div>
           </section>
           <section class="panel logs-panel">
             <div class="panel-head"><div><h2>Inference log</h2><p>Live process output from Wan2.2.</p></div><span class="live-label"><i></i> Runtime</span></div>
@@ -85,13 +85,14 @@
       </div>
     </section>
     <section id="system" class="section lower">
-      <div class="section-head"><div><h2>System overview</h2><p>Checkpoint and physical GPU detection.</p></div><button type="button" class="secondary" id="refresh">Refresh status ↻</button></div>
+      <div class="section-head"><div><h2>System overview</h2><p>Checkpoint and physical GPU detection.</p></div><div class="preview-actions"><button type="button" class="secondary" id="preflight">Run preflight</button><button type="button" class="secondary" id="refresh">Refresh ↻</button></div></div>
       <div class="system-grid">
         <div class="panel stat"><label>Wan engine</label><strong id="engineValue">Checking</strong><small id="engineDetail">Official inference script</small></div>
         <div class="panel stat"><label>GPU</label><strong id="gpu">Checking</strong><small id="gpuDetail">NVIDIA runtime</small></div>
         <div class="panel stat"><label>VRAM usage</label><strong id="memory">—</strong><progress max="100" value="0" id="memoryBar"></progress><small id="utilization">GPU utilization unavailable</small></div>
         <div class="panel stat"><label>Active queue</label><strong id="queueCount">0</strong><small id="queueDetail">Single GPU worker</small></div>
       </div>
+      <div class="setup-info" id="preflightResult" role="status" hidden></div>
       <div class="setup-info" id="setupInfo">To enable rendering, install Wan2.2 and download model checkpoints. View the <a href="https://github.com/Wan-Video/Wan2.2" target="_blank" rel="noopener noreferrer">official installation instructions</a>.</div>
     </section>
     <section id="history" class="section lower">

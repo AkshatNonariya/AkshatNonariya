@@ -5,6 +5,7 @@ import binascii
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -167,6 +168,30 @@ class Studio:
                 "models": {key: {**model, "found": self.checkpoint_found(key)}
                            for key, model in MODELS.items()}}
 
+    def preflight(self):
+        """Explicitly probe the configured inference interpreter, not this server's Python."""
+        script = (
+            "import json,sys,importlib.util; "
+            "import torch; "
+            "print(json.dumps({'python':sys.version.split()[0],"
+            "'torch':str(torch.__version__),"
+            "'cudaVersion':torch.version.cuda,"
+            "'cudaReady':bool(torch.cuda.is_available()),"
+            "'flashAttention':importlib.util.find_spec('flash_attn') is not None}))"
+        )
+        result = {"engine": (self.wan_dir / "generate.py").is_file(),
+                  "gpus": gpu_info(), "models": {key: self.checkpoint_found(key) for key in MODELS},
+                  "runtime": None, "runtimeError": None}
+        try:
+            proc = subprocess.run([self.python, "-c", script], capture_output=True,
+                                  text=True, timeout=25, check=True, cwd=self.wan_dir)
+            result["runtime"] = json.loads(proc.stdout.strip().splitlines()[-1])
+        except subprocess.TimeoutExpired:
+            result["runtimeError"] = "Python/CUDA probe timed out."
+        except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+            result["runtimeError"] = "Cannot import PyTorch in the configured Wan environment."
+        return result
+
     def history(self):
         with self.lock:
             return [dict(job) for job in sorted(self.jobs.values(),
@@ -188,6 +213,8 @@ class Studio:
 
     def submit(self, data):
         settings, image = validate(data)
+        if settings["seed"] == -1:
+            settings["seed"] = secrets.randbelow(2**32)
         if not (self.wan_dir / "generate.py").is_file():
             raise ValueError("Wan2.2 is not configured. See the setup guide.")
         if not self.checkpoint_found(settings["model"]):
@@ -416,6 +443,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_bytes(content_type, (WEB / name).read_bytes())
             elif path == "/api/status":
                 self.respond(self.studio.status())
+            elif path == "/api/preflight":
+                self.respond(self.studio.preflight())
             elif path == "/api/jobs":
                 self.respond(self.studio.history())
             elif m := re.fullmatch(r"/api/jobs/([a-f0-9]{32})/(log|video)", path):
