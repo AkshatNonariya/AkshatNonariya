@@ -1,11 +1,11 @@
 {
   "name": "driftlight-colony",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Original isometric space colony strategy browser game",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check engine.js && node --check render.js && node --check sdk.js && node --check game.js && node --check expedition.js && node --check flight.js"
+    "check": "node --check engine.js && node --check render.js && node --check sdk.js && node --check game.js && node --check expedition.js && node --check flight.js && node --check flight3d.js"
   }
 }
