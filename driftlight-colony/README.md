@@ -1,4 +1,4 @@
-# Driftlight Colony — Phase 2 (v0.2)
+# Driftlight Colony — Phase 2 — Cinematic visual update (v0.2.1)
 An original single-player isometric asteroid-colony strategy game. Build extractors, power stations and research infrastructure; solve logistics puzzles across three contrasting sectors and activate a deep-space beacon. Pilot a controllable ship on independent asteroid expeditions and invest your colony resources in permanent research upgrades.
 
 ## Play locally
@@ -29,12 +29,12 @@ Open http://localhost:8000. Use a modern browser. The HTTP server is only for se
 - Colony and pilot achievements/upgrades persist in version-one saves; an unfinished flight is not saved across a browser reload. Existing colony saves are migrated automatically.
 
 ### Graphics and sound
-The game uses original procedural Canvas artwork, cached nebula fields, shaded rock strata, planetary atmospheres, metallic structure textures, spacecraft silhouettes, beam trails, particle bursts and synthesized short sound effects. No external visual or music assets are required. Mute controls silence sound effects.
+The game uses original procedural Canvas artwork, cached nebula fields, shaded rock strata, planetary atmospheres, metallic structure textures, spacecraft silhouettes, beam trails, particle bursts and synthesized short sound effects. The flight mode includes an original generated cinematic planet-and-nebula background (assets/battle-nebula.webp), cached metallic ship sprites, engine plumes and additive beam and explosion lighting. A procedural fallback works when the artwork is unavailable. No third-party visual or music assets are required. Mute controls silence sound effects.
 
 ## CrazyGames integration
-The optional HTML5 SDK v3 adapter initializes when the SDK is available or the game is opened in a CrazyGames context (or with `?crazygames=1`). It calls gameplayStart/gameplayStop and uses the SDK data store if initialized; otherwise localStorage is used. It does not load third-party analytics, use external login, show ads, or call paid APIs. Runtime assets are original Canvas artwork and synthesized short UI sound effects.
+The optional HTML5 SDK v3 adapter initializes when the SDK is available or the game is opened in a CrazyGames context (or with `?crazygames=1`). It calls gameplayStart/gameplayStop and uses the SDK data store if initialized; otherwise localStorage is used. It does not load third-party analytics, use external login, show ads, or call paid APIs. Runtime assets are original Canvas artwork, a locally bundled cinematic backdrop and synthesized short UI sound effects.
 
-For the **Basic Launch** build, package only index.html, style.css, engine.js, render.js, sdk.js, game.js, expedition.js, and flight.js at the ZIP root. All game assets use relative paths or are generated locally. Test via the Developer Portal Preview tool. Full Launch requires platform QA and verification of SDK integration; monetization is not currently implemented.
+For the **Basic Launch** build, package only index.html, style.css, engine.js, render.js, sdk.js, game.js, expedition.js, flight.js and the assets/ directory at the ZIP root. All game assets use relative paths or are generated locally. Test via the Developer Portal Preview tool. Full Launch requires platform QA and verification of SDK integration; monetization is not currently implemented.
 
 Official docs: https://docs.crazygames.com/requirements/intro/ and https://docs.crazygames.com/sdk/intro/.
 
@@ -45,4 +45,4 @@ npm run check
 ```
 The Node simulation tests include three-sector completion, deterministic generation, save validation, mining, docking, research, rescue, enemies, meteors and cargo capacity. Browser smoke tests (hosted in CI) use Playwright to check construction, contract claim, mock SDK lifecycle, pause/resume, reload, ship flight and mining, docking, research, and responsive layouts. The actual CrazyGames environment must be tested independently.
 
-Version 0.2 is a playable prototype, not a submission approval or a measured retention result.
+Version 0.2.1 is a playable prototype, not a submission approval or a measured retention result.

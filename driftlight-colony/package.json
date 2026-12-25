@@ -1,6 +1,6 @@
 {
   "name": "driftlight-colony",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Original isometric space colony strategy browser game",
   "private": true,
   "type": "module",
