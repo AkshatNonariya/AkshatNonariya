@@ -1,5 +1,5 @@
-# Driftlight Colony
-An original single-player isometric asteroid-colony strategy game. Build extractors, power stations and research infrastructure; solve logistics puzzles across three contrasting sectors and activate a deep-space beacon.
+# Driftlight Colony — Phase 2 (v0.2)
+An original single-player isometric asteroid-colony strategy game. Build extractors, power stations and research infrastructure; solve logistics puzzles across three contrasting sectors and activate a deep-space beacon. Pilot a controllable ship on independent asteroid expeditions and invest your colony resources in permanent research upgrades.
 
 ## Play locally
 No game runtime dependencies, accounts, APIs, models or servers are required. From this directory:
@@ -19,10 +19,22 @@ Open http://localhost:8000. Use a modern browser. The HTTP server is only for se
 - Keyboard: 1–5 select construction, arrow keys select tiles when the map has focus, Enter builds or inspects, Escape cancels selection.
 - Pause and mute at any time. Progress saves automatically. No loss or penalty for taking a break; a new expedition requires explicit confirmation.
 
+## Flight operations (Phase 2)
+- Click **Fly ship** from the colony. WASD/arrow keys or a mouse/touch destination control the spacecraft. Hold Space or the Beam button to mine asteroids and automatically target nearby rogue drones.
+- Avoid moving meteors and enemy contact. The ship hull repairs near the home dock.
+- Recover ore, crystals and rare prismatic minerals, fight rogue drones, and rescue the stranded probe.
+- Each seeded expedition uses a different resource layout; mission objectives rotate through mining, rescue, combat and rare-mineral recovery.
+- Click Autopilot home or steer to the dock, then **Dock & bank cargo**. Completed mission bonuses and cargo are transferred to the currently active colony. A disabled or abandoned ship loses only its unbanked cargo.
+- The Research laboratory upgrades ion drive, pulse emitter, shield lattice and cargo capacity. Each has three levels; advanced upgrades require their prerequisites.
+- Colony and pilot achievements/upgrades persist in version-one saves; an unfinished flight is not saved across a browser reload. Existing colony saves are migrated automatically.
+
+### Graphics and sound
+The game uses original procedural Canvas artwork, cached nebula fields, shaded rock strata, planetary atmospheres, metallic structure textures, spacecraft silhouettes, beam trails, particle bursts and synthesized short sound effects. No external visual or music assets are required. Mute controls silence sound effects.
+
 ## CrazyGames integration
 The optional HTML5 SDK v3 adapter initializes when the SDK is available or the game is opened in a CrazyGames context (or with `?crazygames=1`). It calls gameplayStart/gameplayStop and uses the SDK data store if initialized; otherwise localStorage is used. It does not load third-party analytics, use external login, show ads, or call paid APIs. Runtime assets are original Canvas artwork and synthesized short UI sound effects.
 
-For the **Basic Launch** build, package only index.html, style.css, engine.js, render.js, sdk.js, and game.js at the ZIP root. All game assets use relative paths or are generated locally. Test via the Developer Portal Preview tool. Full Launch requires platform QA and verification of SDK integration; monetization is not currently implemented.
+For the **Basic Launch** build, package only index.html, style.css, engine.js, render.js, sdk.js, game.js, expedition.js, and flight.js at the ZIP root. All game assets use relative paths or are generated locally. Test via the Developer Portal Preview tool. Full Launch requires platform QA and verification of SDK integration; monetization is not currently implemented.
 
 Official docs: https://docs.crazygames.com/requirements/intro/ and https://docs.crazygames.com/sdk/intro/.
 
@@ -31,6 +43,6 @@ Official docs: https://docs.crazygames.com/requirements/intro/ and https://docs.
 npm test
 npm run check
 ```
-The Node simulation tests include three-sector completion, deterministic generation and save validation. Browser smoke tests (hosted in CI) use Playwright to check construction, contract claim, mock SDK lifecycle, pause/resume, reload, and responsive layouts. The actual CrazyGames environment must be tested independently.
+The Node simulation tests include three-sector completion, deterministic generation, save validation, mining, docking, research, rescue, enemies, meteors and cargo capacity. Browser smoke tests (hosted in CI) use Playwright to check construction, contract claim, mock SDK lifecycle, pause/resume, reload, ship flight and mining, docking, research, and responsive layouts. The actual CrazyGames environment must be tested independently.
 
-Version 0.1 is a playable prototype, not a submission approval or a measured retention result.
+Version 0.2 is a playable prototype, not a submission approval or a measured retention result.

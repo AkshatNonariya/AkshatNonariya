@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newGame,current} from '../engine.js';
+import {initPilot,createFlight,flightStep,ready,dock,canDock,research,researchCost,stats,abandon,progress} from '../expedition.js';
+const setup=()=>{const g=newGame(42);const p=initPilot(g);return {g,p,s:current(g),f:createFlight(g.seed,0,p)}};
+const run=(f,seconds,input)=>{for(let i=0;i<seconds*50;i++)flightStep(f,.02,input)};
+test('legacy colony saves receive pilot state without losing resources',()=>{const g=newGame(2);const before=structuredClone(g.sectors);const p=initPilot(g);assert.deepEqual(g.sectors,before);assert.equal(p.runs,0);assert.equal(stats(p).hull,100)});
+test('mine starter ore and bank completed mission once',()=>{const {p,s,f}=setup();run(f,1,{target:{x:220,y:325}});run(f,2,{fire:true});assert.ok(f.cargo.ore>=6);assert.ok(ready(f));run(f,2,{target:{x:90,y:325}});assert.ok(canDock(f));const ore=s.resources.ore;const result=dock(f,p,s);assert.ok(result.complete);assert.ok(s.resources.ore>ore);assert.equal(p.successes,1);assert.equal(dock(f,p,s),null)});
+test('research prerequisites and upgrades alter ship stats',()=>{const {p,s}=setup();assert.match(research(p,s,'shield'),/Requires/);assert.equal(research(p,s,'drive'),'');assert.ok(stats(p).speed>160);assert.equal(researchCost(p,'drive').ore,45);assert.match(research(p,s,'shield'),/Insufficient/);assert.equal(research(p,s,'laser'),'');assert.ok(stats(p).damage>28)});
+test('procedural field repeatability and mission progression',()=>{const {g,p,f}=setup();assert.deepEqual(createFlight(g.seed,0,p),f);abandon(f,p);assert.equal(abandon(f,p),false);const next=createFlight(g.seed,0,p);assert.equal(next.mission.type,'rescue');assert.notDeepEqual(next.rocks,f.rocks)});
+test('rescue probe and mining rare ore',()=>{const {p,f}=setup();p.runs=1;f.ship.x=f.probe.x;f.ship.y=f.probe.y;flightStep(f,.02,{});assert.equal(f.rescue,1);const r=f.rocks.find(a=>a.kind==='rare');f.ship.x=r.x;f.ship.y=r.y;for(const d of f.drone)d.hp=0;run(f,3,{fire:true});assert.ok(f.rare>=3);assert.ok(f.cargo.signal>=1)});
+test('enemy hit, meteor collision, and ship disable',()=>{const {f}=setup();const d=f.drone[0];f.ship.x=d.x;f.ship.y=d.y;run(f,2,{fire:true});assert.ok(f.kills>=1);assert.ok(f.ship.hull<100);f.ship.hull=1;const m=f.meteors[0];f.ship.x=m.x;f.ship.y=m.y;f.hit=0;flightStep(f,.02,{});assert.equal(f.ended,true);assert.equal(canDock(f),false)});
+test('capacity cannot exceed ship max',()=>{const {f}=setup();f.cargo.ore=31;f.ship.x=f.rocks[0].x;f.ship.y=f.rocks[0].y;run(f,2,{fire:true});assert.equal(f.cargo.ore,32)});
