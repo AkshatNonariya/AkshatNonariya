@@ -11,6 +11,7 @@ class Pipeline:
 
     def start(self,pid,revision=None):
         p=self.store.get(pid)
+        if p.get("documentary_plan"):raise Conflict("Import a revised documentary bundle to change the approved timeline")
         return self.store.change(pid,["draft","rejected","planning_failed"],"planning",
             {"agents":[],"approvals":[],"error":None,**{k:None for k in ("research","plan","script","storyboard","packaging","preflight","render","qa")}},revision if revision is not None else p["revision"])
 
@@ -55,7 +56,11 @@ class Pipeline:
             raise Conflict("Script approval required before production")
         directory=self.store.directory(pid)
         try:
-            self.stage(pid,s,"Voice & Motion Agent","render",lambda p:render(p,directory))
+            if p.get("documentary_plan"):
+                from .documentary_project import render_project
+                self.stage(pid,s,"Voice & Motion Agent","render",lambda p:render_project(p,directory,(1280,720) if p["brief"]["preview"] else (1920,1080)))
+            else:
+                self.stage(pid,s,"Voice & Motion Agent","render",lambda p:render(p,directory))
             self.stage(pid,s,"Technical QA Agent","qa",lambda p:final_qa(p,directory))
             return self.store.change(pid,[s],"awaiting_final_approval",{})
         except Exception as e:

@@ -3,3 +3,5 @@ uvicorn==0.52.1
 pydantic==2.13.4
 Pillow==13.0.0
 httpx==0.28.1
+
+numpy==2.3.5

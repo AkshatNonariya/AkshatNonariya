@@ -31,7 +31,7 @@ def create_app(root=config.DATA, token=config.TOKEN, provider=None):
         yield
         pool.shutdown(wait=True,cancel_futures=False)
 
-    app=FastAPI(title="CHRONOS AI Studio",version="0.2.0",lifespan=lifespan)
+    app=FastAPI(title="CHRONOS AI Studio",version="0.3.0",lifespan=lifespan)
     app.state.store=store
     app.state.pipeline=pipeline
     def auth(authorization: str | None=Header(default=None)):
@@ -68,11 +68,27 @@ def create_app(root=config.DATA, token=config.TOKEN, provider=None):
     def create(brief: Brief):
         check_engines(brief)
         return store.create(brief.model_dump(mode="json"))
+    @app.post("/api/documentary/import",dependencies=guard,status_code=201)
+    async def documentary_import(request:Request):
+        import tempfile, zipfile, wave
+        from .documentary_project import MAX_BYTES, import_bundle
+        from PIL import UnidentifiedImageError
+        with tempfile.NamedTemporaryFile(dir=root,suffix=".zip") as f:
+            size=0
+            async for chunk in request.stream():
+                size+=len(chunk)
+                if size>MAX_BYTES:raise HTTPException(413,"Documentary bundle exceeds 90 MB")
+                f.write(chunk)
+            f.flush()
+            try:return import_bundle(store,f.name)
+            except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError,EOFError,zipfile.BadZipFile,wave.Error,UnidentifiedImageError,Image.DecompressionBombError) as exc:
+                raise HTTPException(422,"Invalid documentary bundle: "+str(exc)[:250]) from exc
     @app.get("/api/projects/{pid}",dependencies=guard)
     def project(pid:str):
         return store.get(pid)
     @app.put("/api/projects/{pid}/brief",dependencies=guard)
     def edit(pid:str,brief:Brief,revision:int=Query(ge=0)):
+        if store.get(pid).get("documentary_plan"):raise Conflict("Import a revised documentary bundle instead")
         check_engines(brief)
         return store.change(pid,["draft","rejected","planning_failed","render_failed"],"draft",{"brief":brief.model_dump(mode="json"),"agents":[],"approvals":[],"error":None,**{k:None for k in ("research","plan","script","storyboard","packaging","preflight","render","qa")}},revision)
     @app.put("/api/projects/{pid}/reference",dependencies=guard)

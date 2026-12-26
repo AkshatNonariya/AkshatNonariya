@@ -146,3 +146,57 @@ The API exposes health, settings, project creation and edit, planning, revision-
 - The 4–8 minute target is a QA gate for regular productions. Preview mode is exempt. Actual duration depends on spoken text. Rejected projects can revise the brief and replan; preview renders are not automatically publication-ready.
 - YouTube upload is deliberately manual; no OAuth tokens or account publishing permission are present.
 - Docker and Compose configuration are provided, plus a Docker Space package builder. Live hosting still requires your cloud account and secrets; free hardware can sleep and lose ephemeral data. Browser E2E is not verified in this development environment.
+
+## Phase 3 — documentary production
+
+Version 0.3.0 adds an editorial timeline renderer that is distinct from the
+legacy graphic-card workflow. It generates full-frame maps with actual
+public-domain Natural Earth coastline data, procedural shaded texture,
+keyframed cameras, animated routes and vessel markers, location pulses,
+geographic labels, full-frame illustration cutaways and cinematic titles.
+The audio finisher independently levels narration, score and effects, ducks
+the original score beneath the voice and limits the final stereo mix.
+
+### Import an editor-authored documentary
+
+Use **Import documentary** in the dashboard or send a ZIP as the raw request
+body to `POST /api/documentary/import` (bearer token if configured). The ZIP must
+contain only these root-level files:
+
+- `plan.json`: a contiguous timeline, geographic bounds, camera keys, route
+  points, labels, pulse cues, source URLs, media notes and narration captions.
+  See `examples/suez_documentary.json` for a complete 40-second plan.
+- `narration.wav`, `score.wav`, `effects.wav`: original or authorized PCM16
+  stems, mono or stereo, 8–48 kHz, aligned to the timeline (within one second).
+- PNG art for each illustration shot; filenames must be simple basenames.
+
+Import validates media, scope, file sizes, caption order and camera bounds.
+The project enters `awaiting_script_approval` immediately. The imported script
+and media notes are visible before rendering. The existing script approval,
+technical QA, playback and final approval gate then apply; export remains
+locked until the viewer approves. Rejected imports can be revised by
+uploading a new bundle. Nothing is automatically published.
+
+For local rendering of a review pilot (not an approval or release):
+
+```bash
+python -m chronos.documentary examples/suez_documentary.json \
+  --assets /path/to/illustrations --narration /path/to/narration.wav \
+  --score /path/to/score.wav --effects /path/to/effects.wav \
+  --output documentary-preview.mp4
+```
+
+The CLI renders 1080p by default; `--preview` renders 720p. The example needs
+an original/authorized `canal-construction.png` and independently generated
+or recorded audio stems; media files are not committed to Git. The example
+is intentionally short for creative approval. Longer imported timelines can
+run 4–8 minutes.
+
+The chart is **illustrative geography**, not measured terrain or satellite
+footage. Supported atlas extent currently covers Europe, Africa and western
+Asia. Adding other regions requires licensed/public-domain geography. This
+phase does not automatically author editorial timelines via an LLM; the
+existing multi-agent drafting workflow remains available for legacy visual
+engines. Automatic research-to-documentary scene generation and hosted
+voice/music generation are future integration work. No extra paid service
+is necessary for rendering imported assets.

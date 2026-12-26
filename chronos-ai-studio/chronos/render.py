@@ -181,7 +181,7 @@ def final_qa(project, directory):
     captions_ok=bool(ends) and all(a<b and (i==0 or a>=ends[i-1][1]) for i,(a,b) in enumerate(ends)) and ends[-1][1]<=result["seconds"]+0.1
     mandatory=mandatory and captions_ok
     if not captions_ok:warnings.append("Caption continuity or duration check failed.")
-    warnings.extend(["Measured TTS cue boundaries still require listening review.","Review synthetic voice and rendered visuals.","Source claims and media usage rights require human verification."])
+    warnings.extend(["Imported narration cue times require listening review." if project.get("documentary_plan") else "Measured TTS cue boundaries still require listening review.","Review narration and rendered visuals.","Source claims and media usage rights require human verification."])
     return {"passed":bool(mandatory),"warnings":warnings,"actual_seconds":round(result["seconds"],2),
             "resolution":f"{result['width']}×{result['height']}","streams":result["streams"],"caption_check":captions_ok,"cue_count":len(ends),"visual_engines":result.get("visual_engines",[]),"voice_engine":result.get("voice_engine","flite")}
 
