@@ -11,15 +11,36 @@ const fmtCost=c=>Object.entries(c).filter(([k,v])=>v>0).map(([k,v])=>glyph[k]+' 
 await platform.initialize();
 let game=platform.load();if(!validateSave(game))game=newGame();
 let pilot=initPilot(game),flight=null,pendingFlight=restoreCheckpoint(game,pilot);
-let s=current(game),selected=null,hover=null,blueprint=s.contract===0?'drill':null,paused=false,muted=!!game.settings?.muted,toastTimer,last=performance.now(),lastUI=0,lastSave=0,t=0,audio=null;
+let s=current(game),selected=null,hover=null,blueprint=s.contract===0?'drill':null,paused=false,muted=!!game.settings?.muted,toastTimer,last=performance.now(),lastUI=0,lastSave=0,t=0,audio=null,master=null;
+const soundMuted=()=>muted||platform.platformMuted();
+function syncAudio(){if(master)master.gain.setValueAtTime(soundMuted()?0:1,audio.currentTime)}
+function audioBus(){if(!audio){audio=new AudioContext();master=audio.createGain();master.connect(audio.destination);syncAudio()}if(audio.state==="suspended")audio.resume().catch(()=>{});return master}
 const renderer=new Renderer($('world'));
 const flightView=new FlightView($('flightWorld'),event=>flightSound(event));
-function audioCue(ok=true){if(muted)return;try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(ok?540:190,audio.currentTime);o.frequency.exponentialRampToValueAtTime(ok?760:115,audio.currentTime+.1);g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.13)}catch{}}
-function flightSound(event){if(muted)return;try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{});const bad=/impact|disabled —/.test(event),o=audio.createOscillator(),g=audio.createGain();o.type=bad?'sawtooth':event.includes('drone')?'triangle':'sine';o.frequency.setValueAtTime(bad?125:620,audio.currentTime);o.frequency.exponentialRampToValueAtTime(bad?48:1100,audio.currentTime+.18);g.gain.setValueAtTime(.045,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.24);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.25)}catch{}}
+function audioCue(ok=true){if(soundMuted())return;try{const bus=audioBus();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(ok?540:190,audio.currentTime);o.frequency.exponentialRampToValueAtTime(ok?760:115,audio.currentTime+.1);g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g).connect(bus);o.start();o.stop(audio.currentTime+.13)}catch{}}
+function flightSound(event){if(soundMuted())return;try{const bus=audioBus();const bad=/impact|disabled —/.test(event),o=audio.createOscillator(),g=audio.createGain();o.type=bad?'sawtooth':event.includes('drone')?'triangle':'sine';o.frequency.setValueAtTime(bad?125:620,audio.currentTime);o.frequency.exponentialRampToValueAtTime(bad?48:1100,audio.currentTime+.18);g.gain.setValueAtTime(.045,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.24);o.connect(g).connect(bus);o.start();o.stop(audio.currentTime+.25)}catch{}}
 function notify(msg,ok=true){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600);audioCue(ok)}
-function persist(){game.checkpoint=makeCheckpoint(flight||pendingFlight,pilot);game.savedAt=Date.now();game.settings={muted};$('saveState').textContent=platform.save(game)?(platform.isConnected()?'CLOUD SAVE':'SAVED LOCALLY'):'SAVE UNAVAILABLE'}
+function persist(){game.checkpoint=makeCheckpoint(flight||pendingFlight,pilot);game.savedAt=Date.now();game.settings={...game.settings,muted};$('saveState').textContent=platform.save(game)?(platform.isConnected()?'SDK SAVE':'SAVED LOCALLY'):'SAVE UNAVAILABLE'}
 function selectType(type){blueprint=blueprint===type?null:type;selected=null;update();$('hint').textContent=blueprint?BUILDINGS[type].desc+' Select a tile.':'Select a tile to inspect.'}
 for(const [i,type] of types.entries()){const b=BUILDINGS[type],btn=document.createElement('button');btn.className='blueprint';btn.dataset.type=type;btn.title=b.desc;btn.setAttribute('aria-label',b.name+', '+fmtCost(b.cost));btn.innerHTML='<img class="bpicon" alt="" src="'+icon(type)+'"><div><strong>'+b.name+'</strong><small class="cost">'+fmtCost(b.cost)+'</small></div><span class="number">'+(i+1)+'</span>';btn.addEventListener('click',()=>selectType(type));$('buildbar').append(btn)}
+function updateGuide(){
+ const active=s.index===0&&s.contract<4&&!game.settings?.guideDismissed;
+ const guide=$('guide');guide.hidden=!active;
+ const completed=contractList(s)[s.contract]?.test(s);
+ const steps=[
+ ['Establish your outpost','Select Extractor (1), then choose an amber ore tile. The starter deposit pulses.','drill'],
+ ['Power your colony','Select Solar field (2), then build on empty gray rock.','solar'],
+ ['Refine materials','Select Forge (3), then build on an empty rock tile to produce alloy.','refinery'],
+ ['Unlock research','Place Extractor on purple crystal, then build a Signal array (4).','relay']
+ ];
+ const step=steps[s.contract];
+ const signature=active?s.contract+':'+completed:'off';
+ if(guide.dataset.step!==signature){guide.dataset.step=signature;if(active){$('guideStep').textContent='STARTER GUIDE · '+(s.contract+1)+' / 4';$('guideTitle').textContent=completed?'Collect your reward':step[0];$('guideText').textContent=completed?'Your objective is complete. Claim the reward in Mission Log to continue.':step[1]}}
+ $('claim').classList.toggle('guide-target',Boolean(active&&completed));
+ document.querySelectorAll('.blueprint').forEach(b=>b.classList.toggle('guide-target',Boolean(active&&!completed&&(s.contract===3&&!s.tiles.some(t=>t.terrain==='crystal'&&t.building?.type==='drill')?b.dataset.type==='drill':b.dataset.type===step?.[2]))));
+}
+$('guideSkip').onclick=()=>{game.settings={...game.settings,guideDismissed:true};persist();update()};
+$('guideShow').onclick=()=>{game.settings={...game.settings,guideDismissed:false};persist();update();$('modal').close()};
 function update(){
  $('fly').textContent=pendingFlight?'▶ Resume flight':'✦ Fly ship';$('discardFlight').hidden=!pendingFlight;$('research').disabled=Boolean(pendingFlight);$('operations').disabled=Boolean(pendingFlight);
  $('flightRecord').textContent=pilot.successes+(pilot.successes===1?' mission won':' missions won');$('pilotRank').textContent=rankName(pilot)+' · '+pilot.xp+' XP';$('lastFlight').hidden=!pilot.lastReport;$('lastFlight').textContent=pilot.lastReport;
@@ -34,7 +55,7 @@ function update(){
  $('tileDesc').textContent=tile?.building?BUILDINGS[tile.building.type].desc:tile?({ore:'Place an extractor here.',crystal:'Place an extractor for research fuel.',rock:'Clear ground for construction.',anomaly:tile.scanned?'Clear ground for construction.':'Survey for a one-time supply cache.'}[tile.terrain]):'Inspect deposits and structures.';
  const uc=upgradeCost(tile);$('upgrade').hidden=!uc;$('upgrade').disabled=!uc||!canPay(s,uc);$('upgrade').title=uc?'Upgrade: '+fmtCost(uc):'';$('salvage').hidden=!tile?.building||tile.building.type==='core';$('scan').hidden=!tile||tile.terrain!=='anomaly'||tile.scanned;
  document.querySelectorAll('.blueprint').forEach(btn=>{const type=btn.dataset.type;btn.classList.toggle('selected',blueprint===type);btn.classList.toggle('unaffordable',!canPay(s,BUILDINGS[type].cost));btn.setAttribute('aria-pressed',String(blueprint===type))});
- $('mute').textContent=muted?'×♪':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');$('mute').setAttribute('aria-pressed',String(muted));
+ const locked=platform.platformMuted(),effective=soundMuted();$('mute').textContent=effective?'×♪':'♪';$('mute').disabled=locked;$('mute').title=locked?'Audio muted by CrazyGames':'Toggle sound';$('mute').setAttribute('aria-label',locked?'Audio muted by CrazyGames':effective?'Unmute sound':'Mute sound');$('mute').setAttribute('aria-pressed',String(effective));updateGuide();
 }
 function switchSector(i){if(i>=game.sectors.length)return;game.active=i;s=current(game);selected=null;hover=null;blueprint=null;renderer.zoom=1;persist();update();notify('Entered '+SECTORS[i].name)}
 function act(tile){if(paused||!tile)return;selected=tile;if(blueprint&&!tile.building){const err=build(s,tile,blueprint);if(err){notify(err,false)}else{notify(BUILDINGS[blueprint].name+' operational');blueprint=null;persist();$('hint').textContent='Select another blueprint or inspect a tile.'}}else{blueprint=null;$('hint').textContent=tile.building?'Inspect, upgrade or salvage your structure.':tile.terrain==='anomaly'&&!tile.scanned?'Survey this anomaly for supplies.':'Select a blueprint to construct.'}update()}
@@ -49,8 +70,8 @@ $('upgrade').onclick=()=>{const err=upgrade(s,selected);if(!err){notify('Structu
 $('salvage').onclick=()=>{if(salvage(s,selected)){notify('Structure salvaged · 65% base materials recovered');persist();update()}};
 $('scan').onclick=()=>{if(scan(s,selected)){notify('Anomaly surveyed · supply cache recovered');persist();update()}};
 $('launch').onclick=()=>{if(launch(game)){if(game.completed){persist();update();openModal('Expedition accomplished','<p>You established three outposts and activated the deep-space beacon. Your colonies remain available to develop. Continue building or start a fresh seeded expedition.</p>',true)}else{switchSector(game.active);notify(SECTORS[s.index].story)}}};
-$('mute').onclick=()=>{muted=!muted;persist();update()};
-function openModal(title,body,reset=false){if($('modal').open)return;paused=true;platform.stop();persist();$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('newGame').hidden=!reset;$('suspendFlight').hidden=!flight||flight.ended;$('modal').showModal()}
+$('mute').onclick=()=>{if(platform.platformMuted())return;muted=!muted;syncAudio();persist();update()};
+function openModal(title,body,reset=false){if($('modal').open)return;paused=true;platform.stop();persist();$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('newGame').hidden=!reset;$('guideShow').hidden=title!=='How to play'||s.index!==0||s.contract>=4;$('suspendFlight').hidden=!flight||flight.ended;$('modal').showModal()}
 $('modal').addEventListener('close',()=>{paused=false;last=performance.now();platform.start();update()});
 $('pause').onclick=()=>openModal('Expedition paused','<p>Your colony is safely paused. Progress is saved on this device or your connected CrazyGames profile.</p>',true);
 $('help').onclick=()=>openModal('How to play','<ol><li>Choose <strong>Extractor</strong> and select an orange ore tile. Claim your first contract.</li><li>Build solar fields for power and forges to turn ore into alloy.</li><li>Harvest purple crystal deposits and build signal arrays for research.</li><li>Complete five contracts to unlock the next sector. Survey teal anomalies for extra resources. Use Fly ship for active asteroid mining, drone battles and rescue missions; dock to bank cargo. The Mission board offers selectable missions, an optional daily contract, unlockable ship classes and a three-wave fleet encounter. Pause a flight to save it and return to the colony. Press E or Shield to block incoming fire.</li></ol><p>Click or tap tiles to inspect structures. Upgrade them or salvage them for materials. Keyboard: 1–5 select a blueprint, arrows select map tiles, Enter builds or inspects, Escape clears selection.</p>');
@@ -93,4 +114,4 @@ function updateResearch(){const tree=$('researchTree');tree.replaceChildren();fo
 $('research').onclick=()=>{paused=true;platform.stop();updateResearch();$('researchDialog').showModal()};
 $('researchClose').onclick=$('researchDone').onclick=()=>$('researchDialog').close();
 $('researchDialog').addEventListener('close',()=>{paused=false;last=performance.now();platform.start();update()});
-update();if(s.contract>0)$('hint').textContent='Build your colony or launch a flight from Flight Operations.';else $('hint').textContent='Extractor selected. Place it on the pulsing amber ore tile, then claim the first contract.';persist();platform.start();requestAnimationFrame(frame);
+platform.onMuteChange(()=>{syncAudio();update()});update();if(s.contract>0)$('hint').textContent='Build your colony or launch a flight from Flight Operations.';else $('hint').textContent='Extractor selected. Place it on the pulsing amber ore tile, then claim the first contract.';persist();platform.start();requestAnimationFrame(frame);
