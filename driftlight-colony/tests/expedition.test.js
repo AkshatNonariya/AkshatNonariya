@@ -40,3 +40,27 @@ test('fleet mission is beatable through ordinary steering, fire, shield and repa
  assert.ok(ready(f),'fleet must be winnable; kills='+f.kills+' hull='+f.ship.hull+' wave='+f.wave);assert.equal(f.kills,10);assert.equal(f.wave,2);assert.ok(f.drone.some(d=>d.role==='boss'&&d.hp===0));assert.ok(f.ship.hull>0);
  run(f,12,{target:{x:90,y:325},guard:true});assert.ok(canDock(f));const res=dock(f,p,s);assert.equal(res.xp,125);assert.equal(p.wins.fleet,1);assert.equal(dock(f,p,s),null);assert.equal(p.xp,160);
 });
+
+test('daily layout is stable across attempts and first completion bonus is awarded only once',async()=>{
+ const {dailyContract}=await import('../expedition.js');const {g,p,s}=setup(),day='2026-12-26',contract=dailyContract(day);
+ assert.equal(dailyContract('2026-02-30'),null);
+ const a=createFlight(g.seed,0,p,undefined,day);p.runs+=1;const b=createFlight(g.seed,0,p,undefined,day);assert.deepEqual(a.rocks,b.rocks);assert.equal(a.mission.type,contract.mission.type);
+ assert.notEqual(dailyContract('2026-12-27').mission.type,contract.mission.type);
+ for(const f of [a,b]){f.minedOre=f.rare=f.kills=10;f.rescue=1;f.elapsed=f===a?20:15;const r=dock(f,p,s);assert.ok(r.complete);assert.equal(r.dailyBonus,f===a);assert.equal(r.reward.alloy,(f.mission.reward.alloy||0)+(f===a?15:0));assert.equal(r.reward.signal,(f.mission.reward.signal||0)+(f===a?5:0));assert.ok(r.record);}
+ assert.equal(p.daily[day].seconds,15);assert.equal(p.records[contract.mission.type].seconds,15);assert.deepEqual(initPilot(JSON.parse(JSON.stringify(g))).daily,p.daily);
+});
+test('checkpoint restores active state and rejects invalid, stale or banked flights',async()=>{
+ const {makeCheckpoint,restoreCheckpoint}=await import('../expedition.js');const {g,p,s,f}=setup();
+ run(f,1,{target:{x:220,y:325},guard:true});run(f,2,{fire:true});
+ g.checkpoint=makeCheckpoint(f,p);const serialized=JSON.parse(JSON.stringify(g));const restored=restoreCheckpoint(serialized,initPilot(serialized));
+ assert.deepEqual(restored.ship,f.ship);assert.deepEqual(restored.cargo,f.cargo);assert.equal(restored.elapsed,f.elapsed);assert.equal(restored.guardCooldown,f.guardCooldown);
+ const invalid=structuredClone(g);invalid.checkpoint.state.ship.hull=-3;assert.equal(restoreCheckpoint(invalid,p),null);
+ const malformed=structuredClone(g);malformed.checkpoint.state.drone=[{role:'unknown'}];assert.equal(restoreCheckpoint(malformed,p),null);
+ run(restored,3,{target:{x:90,y:325}});assert.ok(dock(restored,p,s).complete);assert.equal(makeCheckpoint(restored,p),null);assert.equal(restoreCheckpoint(g,p),null);
+});
+test('fleet checkpoint preserves wave and active bolts without accepting a corrupted role',async()=>{
+ const {makeCheckpoint,restoreCheckpoint}=await import('../expedition.js');const {g,p}=setup();p.successes=1;p.runs=1;const f=createFlight(g.seed,0,p,'fleet');
+ f.wave=1;f.bolts=[{x:200,y:300,vx:100,vy:0,damage:6,life:2}];f.guardCooldown=3;g.checkpoint=makeCheckpoint(f,p);
+ const r=restoreCheckpoint(g,p);assert.equal(r.wave,1);assert.deepEqual(r.bolts,f.bolts);assert.equal(r.guardCooldown,3);
+ g.checkpoint.state.drone[0].role='bad';assert.equal(restoreCheckpoint(g,p),null);
+});

@@ -16,12 +16,23 @@ export const SHIPS={
  prospector:{name:'Prospector',desc:'Mining rig · +12 cargo and +30% mining',unlock:3,speed:.92,hull:1,cargo:12,combat:.85,mining:1.3}
 };
 export const rankName=p=>p.xp>=500?'Fleet commander':p.xp>=250?'Navigator':p.xp>=100?'Vanguard':'Cadet';
+export const dayKey=()=>new Date().toISOString().slice(0,10);
+const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const validTime=v=>Number.isFinite(v)&&v>=0&&v<=86400;
+export function dailyContract(day=dayKey()){
+ if(!validDay(day))return null;
+ const seed=Math.floor(Date.parse(day)/86400000)>>>0;
+ return {day,seed,mission:MISSIONS[seed%4],bonus:{alloy:15,signal:5}};
+}
 const safeInt=(v,max=999999)=>clamp(Number.isInteger(v)?v:0,0,max);
 export function initPilot(game){
  const old=game.pilot||{},upgrades={};for(const k of Object.keys(RESEARCH))upgrades[k]=safeInt(old.upgrades?.[k],3);
  const successes=safeInt(old.successes,99999),runs=Math.max(successes,safeInt(old.runs,99999)),ship=Object.hasOwn(SHIPS,old.ship)&&successes>=SHIPS[old.ship].unlock?old.ship:'surveyor';
  const wins={};for(const id of ['mine','rescue','combat','rare','fleet'])wins[id]=safeInt(old.wins?.[id],99999);
- return game.pilot={runs,successes,rare:safeInt(old.rare,99999),xp:Math.min(999999,Math.max(successes*35,safeInt(old.xp))),ship,upgrades,wins,lastReport:typeof old.lastReport==='string'?old.lastReport.slice(0,180):''};
+ const records={},daily={};
+ for(const id of Object.keys(wins)){const r=old.records?.[id];if(validTime(r?.seconds))records[id]={seconds:r.seconds,hull:safeInt(r.hull,100)}}
+ for(const d of Object.keys(old.daily||{}).filter(validDay).sort().slice(-14)){const r=old.daily[d];if(validTime(r?.seconds))daily[d]={seconds:r.seconds}}
+ return game.pilot={records,daily,runs,successes,rare:safeInt(old.rare,99999),xp:Math.min(999999,Math.max(successes*35,safeInt(old.xp))),ship,upgrades,wins,lastReport:typeof old.lastReport==='string'?old.lastReport.slice(0,180):''};
 }
 export function selectShip(pilot,id){if(!Object.hasOwn(SHIPS,id)||pilot.successes<SHIPS[id].unlock)return false;pilot.ship=id;return true}
 export function researchCost(pilot,key){const item=RESEARCH[key];if(!item)return null;let level=pilot.upgrades[key]||0;if(level>=3)return null;return Object.fromEntries(Object.entries(item.cost).map(([k,v])=>[k,Math.ceil(v*(1+level*.8))]))}
@@ -39,11 +50,11 @@ const roleStats={fighter:{hp:39,speed:68,range:195,damage:6,cool:2.7},gunship:{h
 export function fleetWave(f,wave){
  const list=waveRoles[wave]||[];return list.map((role,i)=>{const q=roleStats[role],hp=Math.round(q.hp*(1+f.sector*.12));return {id:100+wave*10+i,role,x:740+(i%2)*145,y:125+i*(400/Math.max(1,list.length-1)),hp,max:hp,cd:1+i*.65,telegraph:0}})
 }
-export function createFlight(seed,sector,pilot,choice){
- const r=prng((seed+sector*2987+pilot.runs*18539)>>>0),cfg=stats(pilot),mission=MISSIONS.find(m=>m.type===choice&&pilot.successes>=m.unlock)||MISSIONS[pilot.runs%4];
+export function createFlight(seed,sector,pilot,choice,dailyKey=''){
+ const daily=dailyContract(dailyKey),r=prng(((daily?daily.seed:seed+pilot.runs*18539)+sector*2987)>>>0),cfg=stats(pilot),mission=daily?.mission||MISSIONS.find(m=>m.type===choice&&pilot.successes>=m.unlock)||MISSIONS[pilot.runs%4];
  const rocks=[{x:267,y:325,kind:'ore',hp:40,max:40,r:30,id:0},{x:436,y:178,kind:'rare',hp:60,max:60,r:33,id:1},{x:391,y:475,kind:'crystal',hp:45,max:45,r:29,id:2}];
  for(let i=0;i<10;i++){const kind=r()<.18?'rare':r()<.38?'crystal':'ore';const rad=20+r()*17,x=235+r()*690,y=80+r()*475;if(rocks.some(a=>dist(a,{x,y})<76))continue;rocks.push({x,y,kind,hp:40,max:40,r:rad,id:i+3})}
- const f={seed,sector,mission,shipClass:pilot.ship||'surveyor',ship:{x:120,y:325,vx:0,vy:0,angle:0,hull:cfg.hull},cfg,rocks,drone:[{x:695,y:142,hp:42,max:42,id:1},{x:805,y:472,hp:42,max:42,id:2},{x:880,y:270,hp:50,max:50,id:3}],meteors:Array.from({length:5},(_,i)=>({x:360+r()*680,y:35+r()*590,dx:-(28+r()*35),dy:18+r()*25,r:12+r()*10,id:i})),probe:{x:580,y:480,found:false},cargo:{ore:0,alloy:0,crystal:0,signal:0},minedOre:0,rare:0,kills:0,rescue:0,elapsed:0,beam:null,effects:[],events:[],ended:false,hit:0,flash:0,banked:false,wave:0,waveDelay:0,bolts:[],guard:0,guardCooldown:0,allies:[],wingBeams:[]};
+ const f={seed,sector,dailyKey:daily?.day||'',mission,shipClass:pilot.ship||'surveyor',ship:{x:120,y:325,vx:0,vy:0,angle:0,hull:cfg.hull},cfg,rocks,drone:[{x:695,y:142,hp:42,max:42,id:1},{x:805,y:472,hp:42,max:42,id:2},{x:880,y:270,hp:50,max:50,id:3}],meteors:Array.from({length:5},(_,i)=>({x:360+r()*680,y:35+r()*590,dx:-(28+r()*35),dy:18+r()*25,r:12+r()*10,id:i})),probe:{x:580,y:480,found:false},cargo:{ore:0,alloy:0,crystal:0,signal:0},minedOre:0,rare:0,kills:0,rescue:0,elapsed:0,beam:null,effects:[],events:[],ended:false,hit:0,flash:0,banked:false,wave:0,waveDelay:0,bolts:[],guard:0,guardCooldown:0,allies:[],wingBeams:[]};
  if(mission.type==='fleet'){f.drone=fleetWave(f,0);f.allies=[{x:110,y:276,id:1},{x:110,y:374,id:2}];f.events.push('Meridian fleet detected — wave 1 of 3. Press E or Shield to block incoming fire.')}
  return f;
 }
@@ -95,7 +106,36 @@ export function flightStep(f,dt,input={}){
 export const canDock=f=>!f.ended&&dist(f.ship,FIELD.dock)<75;
 export function dock(f,pilot,sector){
  if(!canDock(f)||f.banked)return null;f.ended=true;f.banked=true;
- const bonus=ready(f)?f.mission.reward:{},reward={};for(const k of ['ore','alloy','crystal','signal']){reward[k]=(f.cargo[k]||0)+(bonus[k]||0);sector.resources[k]=Math.min(99999,sector.resources[k]+reward[k])}
- const complete=ready(f),xp=complete?f.mission.xp:0;pilot.runs++;pilot.rare+=f.rare;if(complete){pilot.successes++;pilot.xp=Math.min(999999,pilot.xp+xp);pilot.wins[f.mission.type]=(pilot.wins[f.mission.type]||0)+1}pilot.lastReport=(complete?'Completed ':'Returned from ')+f.mission.name+(complete?' · +'+xp+' XP':' · partial cargo')+' · '+Math.floor(f.elapsed)+'s';return {reward,complete,xp};
+ const complete=ready(f),daily=f.dailyKey&&dailyContract(f.dailyKey),dailyBonus=Boolean(complete&&daily&&!pilot.daily[daily.day]);
+ const bonus=complete?{...f.mission.reward}:{};
+ if(dailyBonus)for(const [k,v] of Object.entries(daily.bonus))bonus[k]=(bonus[k]||0)+v;
+ const reward={};for(const k of ['ore','alloy','crystal','signal']){reward[k]=(f.cargo[k]||0)+(bonus[k]||0);sector.resources[k]=Math.min(99999,sector.resources[k]+reward[k])}
+ const xp=complete?f.mission.xp:0;pilot.runs++;pilot.rare+=f.rare;if(complete){pilot.successes++;pilot.xp=Math.min(999999,pilot.xp+xp);pilot.wins[f.mission.type]=(pilot.wins[f.mission.type]||0)+1}const seconds=Math.round(f.elapsed*10)/10,hull=Math.round(f.ship.hull/f.cfg.hull*100),record=complete&&(!pilot.records[f.mission.type]||seconds<pilot.records[f.mission.type].seconds);
+ if(record)pilot.records[f.mission.type]={seconds,hull};
+ if(complete&&daily){if(dailyBonus||seconds<pilot.daily[daily.day].seconds)pilot.daily[daily.day]={seconds};for(const d of Object.keys(pilot.daily).sort().slice(0,-14))delete pilot.daily[d]}
+ pilot.lastReport=(complete?'Completed ':'Returned from ')+f.mission.name+(complete?' · +'+xp+' XP':' · partial cargo')+' · '+Math.floor(f.elapsed)+'s';return {reward,complete,xp,seconds,hull,record,dailyBonus};
 }
 export function abandon(f,pilot){if(!f.banked){f.ended=true;f.banked=true;pilot.runs++;pilot.lastReport='Aborted '+f.mission.name+' · cargo lost';return true}return false}
+
+// Bounded, versioned, single-flight save. Visual-only effects and pressed controls are not persisted.
+export function makeCheckpoint(f,pilot){
+ if(!f||f.ended||f.banked)return null;
+ const state=JSON.parse(JSON.stringify({...f,beam:null,effects:[],wingBeams:[],events:f.events.slice(-12)}));
+ return {version:1,run:pilot.runs,state};
+}
+const finite=(x,min=-100000,max=100000)=>Number.isFinite(x)&&x>=min&&x<=max;
+const fields=(o,keys,min,max)=>o&&keys.every(k=>finite(o[k],min,max));
+const point=o=>fields(o,['x','y'],-100,1200);
+const array=(v,max,check)=>Array.isArray(v)&&v.length<=max&&v.every(check);
+export function restoreCheckpoint(game,pilot){
+ try{
+  const c=game.checkpoint,f=c?.state;
+  if(c?.version!==1||c.run!==pilot.runs||!f||f.seed!==game.seed||!Number.isInteger(f.sector)||!game.sectors[f.sector]||f.ended!==false||f.banked!==false||f.shipClass!==pilot.ship)return null;
+  const mission=MISSIONS.find(m=>m.type===f.mission?.type&&pilot.successes>=m.unlock),daily=f.dailyKey?dailyContract(f.dailyKey):null,cfg=stats(pilot);
+  if(!mission||(f.dailyKey&&(!daily||daily.mission.type!==mission.type))||!validTime(f.elapsed)||!point(f.ship)||!fields(f.ship,['vx','vy','angle'])||!finite(f.ship.hull,0.000001,cfg.hull))return null;
+  if(!fields(f.cargo,['ore','alloy','crystal','signal'],0,cfg.capacity)||cargoCount(f)>cfg.capacity||!fields(f,['minedOre','rare','kills','rescue'],0,1000)||!Number.isInteger(f.wave)||f.wave<0||f.wave>2||!fields(f,['waveDelay','guard','guardCooldown','hit','flash'],0,10))return null;
+  if(!array(f.rocks,13,r=>point(r)&&['ore','rare','crystal'].includes(r.kind)&&fields(r,['hp','max','r','id'],-100,1000)&&r.max>0&&r.r>0)||!array(f.drone,10,d=>point(d)&&fields(d,['hp','max','id'],-100,1000)&&d.max>0&&(!d.role||(Object.hasOwn(roleStats,d.role)&&fields(d,['cd','telegraph'],0,10))))||!array(f.meteors,5,m=>point(m)&&fields(m,['dx','dy','r','id'],-1000,1000)&&m.r>0)||!point(f.probe)||typeof f.probe.found!=='boolean')return null;
+  if(!array(f.bolts,80,b=>point(b)&&fields(b,['vx','vy','damage','life'],-1000,1000)&&b.life>0&&b.damage>0)||!array(f.allies,2,a=>point(a)&&Number.isInteger(a.id))||!array(f.events,12,e=>typeof e==='string'&&e.length<=200))return null;
+  return {...JSON.parse(JSON.stringify(f)),mission,cfg,beam:null,effects:[],wingBeams:[]};
+ }catch{return null}
+}
