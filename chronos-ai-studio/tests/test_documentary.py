@@ -9,7 +9,7 @@ import wave
 import zipfile
 from pathlib import Path
 from fastapi.testclient import TestClient
-from chronos.documentary import Documentary, bbox_for, camera_at, progressive_path
+from chronos.documentary import Documentary, bbox_for, camera_at, progressive_path, canal_diagram, VOICE_EQ
 from chronos.documentary_project import validate_import
 from chronos.api import create_app
 
@@ -56,6 +56,22 @@ class DocumentaryTests(unittest.TestCase):
         start=d.frame(.3);end=d.frame(.7)
         self.assertEqual(start.size,(320,180))
         self.assertNotEqual(start.tobytes(),end.tobytes())
+    def test_animated_construction_schematic(self):
+        p=fixture()
+        p["shots"]=[{"type":"canal_diagram","start":0,"end":1,"headline":"Construction"}]
+        validate_import(p)
+        d=Documentary(p,".",(640,360))
+        self.assertNotEqual(d.frame(.15).tobytes(),d.frame(.85).tobytes())
+    def test_voice_eq_reduces_rumble(self):
+        import subprocess,numpy as np
+        rate=48000;t=np.arange(rate)/rate
+        a=(.2*np.sin(2*np.pi*110*t)+.2*np.sin(2*np.pi*2800*t)).astype("<f4")
+        proc=subprocess.run(["ffmpeg","-v","error","-f","f32le","-ar",str(rate),"-ac","1","-i","-","-af",VOICE_EQ,"-f","f32le","-"],input=a.tobytes(),capture_output=True,check=True)
+        b=np.frombuffer(proc.stdout,dtype="<f4")
+        def ratio(x):
+            x=x[4800:];spec=np.abs(np.fft.rfft(x*np.hanning(len(x))))**2;hz=np.fft.rfftfreq(len(x),1/rate)
+            return 10*np.log10(spec[(hz>95)&(hz<125)].sum()/spec[(hz>2700)&(hz<2900)].sum())
+        self.assertLess(ratio(b),ratio(a)-5)
     def test_import_approval_and_actual_render(self):
         with tempfile.TemporaryDirectory() as root,TestClient(create_app(Path(root),token="")) as client:
             self.assertEqual(client.post("/api/documentary/import",content=bundle(extra="../bad")).status_code,422)

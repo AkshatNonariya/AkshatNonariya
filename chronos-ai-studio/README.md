@@ -23,7 +23,7 @@ python -m venv .venv
 # Linux/macOS:
 source .venv/bin/activate
 pip install -r requirements.txt
-python -m uvicorn chronos.api:app --host 127.0.0.1 --port 7860 --workers 1
+python -m uvicorn chronos.api:app --host 127.0.0.1 --port 7860 --workers 1 --no-access-log
 ```
 
 Open `http://127.0.0.1:7860`. Add a topic and substantive research notes, optionally upload a licensed image, click Create & run planning, review the script, approve rendering, inspect the video, then approve the export.
@@ -37,7 +37,7 @@ Run Ollama on a machine or private network you control, pull a suitable model, a
 ```sh
 export OLLAMA_URL=http://127.0.0.1:11434
 export OLLAMA_MODEL=qwen2.5:3b
-python -m uvicorn chronos.api:app --host 127.0.0.1 --port 7860 --workers 1
+python -m uvicorn chronos.api:app --host 127.0.0.1 --port 7860 --workers 1 --no-access-log
 ```
 
 Model calls use JSON contracts with validated source IDs and duration ranges. The adapter is optional, not a hosted free inference guarantee. The studio checks the configured endpoint and installed-model availability through its authenticated settings endpoint. For a private HTTPS gateway, set the optional secret CHRONOS_OLLAMA_TOKEN. No model is installed by this application. In cloud deployment use a private/secured Ollama endpoint; do not expose an unauthenticated Ollama service to the public internet.
@@ -200,3 +200,24 @@ existing multi-agent drafting workflow remains available for legacy visual
 engines. Automatic research-to-documentary scene generation and hosted
 voice/music generation are future integration work. No extra paid service
 is necessary for rendering imported assets.
+
+## Phase 4 — narration-first sound, motion graphics and YouTube publishing
+
+- The documentary mastering engine centers the spoken voice, high-passes
+  narration at 110 Hz, reduces low/mid muddiness, adds modest presence EQ,
+  compresses vocal dynamics and ducks both separately levelled score and
+  effects. Final target is -16 LUFS with true-peak limiting. Playback review
+  is still required; this is not guaranteed speech recognition or voice cloning.
+- Map routes have directional ship silhouettes, animated wake dashes, flowing
+  route accents and progressive traces. The Suez example adds a conceptual,
+  animated construction diagram and more active illustration camera/dust.
+  The diagram is illustrative, not surveyed or archival footage.
+- Approved media can now be uploaded privately through official Google OAuth
+  and resumable YouTube Data API v3 uploads. The dashboard displays the
+  verified destination, metadata/audience, final upload approval, progress,
+  recovery and private YouTube Studio link. An explicit follow-up action can
+  set the approved thumbnail. Captions remain available for manual upload.
+- [YouTube setup guide](YOUTUBE_SETUP.md) explains Google Cloud API activation,
+  private server environment variables, OAuth connection and safe recovery.
+  Real Google channel consent and a live upload are still untested; automated
+  tests exercise the HTTP integration with mocked Google responses.

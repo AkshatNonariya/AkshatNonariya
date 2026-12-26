@@ -40,7 +40,8 @@
     "Relief and sea color are procedural illustration, not actual satellite imagery.",
     "Shipping and canal routes are illustrative rather than navigational.",
     "Construction cutaway is generated historical illustration, not archival footage.",
-    "Narration, music and effects original generated stems; no reference audio used."
+    "Narration, music and effects original generated stems; no reference audio used.",
+    "Animated construction schematic is conceptual and not to scale; illustrative, not surveyed terrain."
   ],
   "shots": [
     {
@@ -204,8 +205,8 @@
         29.0,
         22.8
       ],
-      "headline": "Two seas. One narrow isthmus.",
-      "subhead": "Egypt",
+      "headline": "Two seas. One isthmus.",
+      "subhead": "The geographic obstacle",
       "headline_at": 9.4,
       "labels": [
         {
@@ -266,11 +267,17 @@
     {
       "type": "illustration",
       "start": 15.5,
-      "end": 25.7,
+      "end": 20.3,
       "asset": "canal-construction.png",
       "headline": "1859",
       "subhead": "Construction begins",
       "headline_at": 15.9
+    },
+    {
+      "type": "canal_diagram",
+      "start": 20.3,
+      "end": 25.7,
+      "headline": "A passage through the isthmus"
     },
     {
       "start": 25.7,

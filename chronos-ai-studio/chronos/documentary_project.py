@@ -38,6 +38,7 @@ def validate_import(plan):
     for shot in plan["shots"]:
         for key in ("headline","subhead","tag"):
             if key in shot and (not isinstance(shot[key],str) or len(shot[key])>120):raise ValueError("invalid overlay text")
+        if shot["type"]=="canal_diagram":continue
         if shot["type"]=="illustration":
             if not SAFE_IMAGE.fullmatch(shot["asset"]):raise ValueError("Only local, safe PNG asset names are allowed")
             continue
@@ -114,5 +115,5 @@ def render_project(project,directory, size=(1280,720)):
     (directory/"script.txt").write_text("\n".join(x["text"] for x in plan["captions"]),encoding="utf-8")
     (directory/"storyboard.json").write_text(json.dumps(plan,indent=2),encoding="utf-8")
     (directory/"metadata.json").write_text(json.dumps({"title":plan["title"],"sources":plan.get("sources",[]),"media_notes":plan.get("media_notes",[]),"caption_note":"Imported cue times; verify against actual spoken words."},indent=2),encoding="utf-8")
-    (directory/"render-manifest.json").write_text(json.dumps({"visual_engine":"documentary","shots":plan["shots"],"audio_buses":["narration","score","effects"],"source":"editor-imported timeline"},indent=2),encoding="utf-8")
+    (directory/"render-manifest.json").write_text(json.dumps({"visual_engine":"documentary","shots":plan["shots"],"audio_buses":["narration","score","effects"],"audio_profile":"voice-first EQ, dual sidechain ducking, -16 LUFS target","source":"editor-imported timeline"},indent=2),encoding="utf-8")
     return {**probe(video),"mode":"Documentary","visual_engines":["documentary"],"voice_engine":"imported narration","caption_timing":"editor-provided","files":["video.mp4","captions.srt","captions.vtt","thumbnail.png","metadata.json","storyboard.json","script.txt","render-manifest.json"]}

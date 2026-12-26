@@ -15,4 +15,4 @@ USER studio
 ENV APP_ENV=production CHRONOS_DATA=/data PORT=7860 PYTHONUNBUFFERED=1
 EXPOSE 7860
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','7860')+'/health',timeout=4)"
-CMD ["sh","-c","uvicorn chronos.api:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]
+CMD ["sh","-c","uvicorn chronos.api:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1 --no-access-log"]

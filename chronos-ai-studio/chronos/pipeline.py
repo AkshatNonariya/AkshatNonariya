@@ -77,5 +77,12 @@ class Pipeline:
         if p["status"]!="awaiting_final_approval": raise Conflict("No final video awaiting approval")
         if decision.approve and not p["qa"]["passed"]: raise Conflict("Technical QA must pass")
         approval={"gate":"final","approved":decision.approve,"note":decision.note,"at":stamp(),"revision":decision.revision}
-        return self.store.change(pid,["awaiting_final_approval"],"released" if decision.approve else "rejected",
-            {"approvals":p["approvals"]+[approval]},decision.revision)
+        patch={"approvals":p["approvals"]+[approval]}
+        if decision.approve:
+            from .youtube import file_hash
+            path=self.store.directory(pid)/"video.mp4"
+            if not path.is_file() or path.is_symlink():raise Conflict("Final video is missing")
+            thumb=self.store.directory(pid)/"thumbnail.png"
+            patch.update({"approved_video_sha256":file_hash(path),"approved_video_bytes":path.stat().st_size,
+                "approved_thumbnail_sha256":file_hash(thumb) if thumb.is_file() and not thumb.is_symlink() else None})
+        return self.store.change(pid,["awaiting_final_approval"],"released" if decision.approve else "rejected",patch,decision.revision)
