@@ -1,4 +1,4 @@
-# Driftlight Colony — Phase 3 — Real-time 3D flight (v0.3.0)
+# Driftlight Colony — Phase 4 — Galactic Warfare (v0.4.0)
 An original single-player isometric asteroid-colony strategy game. Build extractors, power stations and research infrastructure; solve logistics puzzles across three contrasting sectors and activate a deep-space beacon. Pilot a controllable ship on independent asteroid expeditions and invest your colony resources in permanent research upgrades.
 
 ## Play locally
@@ -19,8 +19,10 @@ Open http://localhost:8000. Use a modern browser. The HTTP server is only for se
 - Keyboard: 1–5 select construction, arrow keys select tiles when the map has focus, Enter builds or inspects, Escape cancels selection.
 - Pause and mute at any time. Progress saves automatically. No loss or penalty for taking a break; a new expedition requires explicit confirmation.
 
-## Flight operations (Phase 3)
-- Click **Fly ship** from the colony. WebGL2 automatically enables real-time 3D spacecraft, rocks and station meshes; click **3D/2D** to switch renderers or **Focus** for an eased pilot-follow camera. The same flight controls work in both camera modes. Add `?graphics=2d` to start in lightweight mode. Devices without WebGL2 use the Canvas fallback.
+## Flight operations (Phase 4)
+- Click **Fly ship** from the colony. WebGL2 automatically enables real-time 3D spacecraft, rocks and station meshes; click **3D/2D** to switch renderers or **Focus** for an eased pilot-follow camera. The same flight controls work in both camera modes. Three.js loads only when flight starts, and render resolution adapts to sustained slow frames. Add `?graphics=2d` to start in lightweight mode. Devices without WebGL2 use the Canvas fallback.
+- Choose missions and ship classes in the **Mission board & shipyard**. Each completed mission grants pilot XP; the Interceptor, Bulwark and Prospector unlock after one, two and three victories.
+- After the first successful flight, unlock **Siege of the Red Meridian**: ten enemies across three waves, including gunships and an original dreadnought. Your two allied escorts engage while firing. Dodge telegraphed enemy projectiles. Press E or Shield to activate a 1.65-second protective burst with a 7-second cooldown. Return to the dock to repair or bank your victory.
 - WASD/arrow keys or a mouse/touch destination control the spacecraft. Hold Space or the Beam button to mine asteroids and automatically target nearby rogue drones.
 - Avoid moving meteors and enemy contact. The ship hull repairs near the home dock.
 - Recover ore, crystals and rare prismatic minerals, fight rogue drones, and rescue the stranded probe.
@@ -44,8 +46,8 @@ Official docs: https://docs.crazygames.com/requirements/intro/ and https://docs.
 npm test
 npm run check
 ```
-The Node simulation tests include three-sector completion, deterministic generation, save validation, mining, docking, research, rescue, enemies, meteors and cargo capacity. Browser smoke tests (hosted in CI) use Playwright to check construction, contract claim, mock SDK lifecycle, pause/resume, reload, ship flight and mining, docking, research, and responsive layouts. The actual CrazyGames environment must be tested independently.
+The Node simulation tests include three-sector completion, deterministic generation, save validation, mining, docking, research, rescue, enemies, meteors and cargo capacity. Browser smoke tests (hosted in CI) use Playwright to check construction, contract claim, mock SDK lifecycle, pause/resume, reload, ship flight and mining, docking, research, fleet mission selection, shield activation, first fleet kill and responsive layouts. A deterministic simulation test completes all ten fleet enemies using ordinary steering, beam fire, shield bursts and dock repairs. The actual CrazyGames environment must be tested independently.
 
-Version 0.3.0 is a playable prototype, not a submission approval or a measured retention result.
+Version 0.4.0 is a playable prototype, not a submission approval or a measured retention result.
 
 For software-backed WebGL verification in a Chromium test environment, set `DRIFTLIGHT_REQUIRE_3D=1` and optionally `DRIFTLIGHT_CHROMIUM` to the Chromium executable path when running `node tests/browser-smoke.cjs`. The vendored Three.js bundle is pinned and has no runtime network dependency.

@@ -77,6 +77,7 @@ export class Renderer{
  if(t.terrain==='crystal'){glow(c,x,y,k*.52,'#ad80ff40');crystal(c,x-6*scale,y+2*scale,'#c3a7fb','#6f62b0',scale*.75);crystal(c,x+6*scale,y+4*scale,'#aa8bea','#6f62b0',scale*.5)}
  if(t.terrain==='anomaly'&&!t.scanned){glow(c,x,y,k*.48,'#53edda74');c.strokeStyle='#8ff8de';c.lineWidth=1.1;c.beginPath();c.ellipse(x,y,10*scale,6*scale,0,0,Math.PI*2);c.stroke();ellipse(c,x,y,3*scale,2*scale,'#b9ffe8')}
  const sel=selected?.x===t.x&&selected?.y===t.y,hov=hover?.x===t.x&&hover?.y===t.y;
+ if(s.contract===0&&t.x===5&&t.y===4&&!t.building)poly(c,pts,'rgba(255,191,106,'+(.12+.09*Math.sin(time*3))+')','#ffc484',2);
  if(sel||hov)poly(c,pts,sel?'#64e6cc35':'#e8f6ff22',sel?'#68f6d9':'#d4edf7',2);
  if(t.building){glow(c,x,y,k*.55,power?'#55e8d822':'#f0926318');drawStructure(c,t.building.type,x,y,scale*.93,time,t.building.level,power);if(!power&&t.building.type!=='core'&&t.building.type!=='solar')ellipse(c,x,y-k*.65,3*scale,3*scale,'#ffa776')}
  else if(sel&&type) {c.save();c.globalAlpha=.52;drawStructure(c,type,x,y,scale*.93,time);c.restore()}

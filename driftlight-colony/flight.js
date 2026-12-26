@@ -1,5 +1,4 @@
 import {FIELD,flightStep,canDock,cargoCount,ready,progress} from './expedition.js';
-import {Flight3D} from './flight3d.js';
 const $=id=>document.getElementById(id);
 const C={ore:'#ffb56f',crystal:'#b687ff',rare:'#5de6df'};
 function rnd(i){const v=Math.sin(i*12.9898+77.23)*43758.5453;return v-Math.floor(v)}
@@ -65,8 +64,8 @@ function shipSprite(enemy){
  c.fillStyle='#111b20';c.fillRect(-28,-3,5,6);line(c,[[-28,-2],[-28,2]],accent,2);
  shipSprites.set(enemy,art);return art;
 }
-function ship(c,x,y,a,time,enemy=false,moving=true,drawHull=true){
- c.save();c.translate(x,y);c.rotate(a);const accent=enemy?'#ff9369':'#70f7dd';
+function ship(c,x,y,a,time,enemy=false,moving=true,drawHull=true,size=1){
+ c.save();c.translate(x,y);c.rotate(a);c.scale(size,size);const accent=enemy?'#ff9369':'#70f7dd';
  if(moving){
   const len=25+Math.sin(time*29)*7;
   c.save();c.globalCompositeOperation='screen';
@@ -113,27 +112,32 @@ function drawBattleSky(c,w,h,scheme,art){
 }
 export class FlightView{
  constructor(canvas,onEvent=()=>{}){this.onEvent=onEvent;this.canvas=canvas;this.c=canvas.getContext('2d');this.resize();new ResizeObserver(()=>this.resize()).observe(canvas);this.keys=new Set();this.target=null;this.pressed=false;this.trail=[];this.bg=document.createElement('canvas');this.art=new Image();this.art.onload=()=>{this.bgSig=''};this.art.src=new URL('./assets/battle-nebula.webp',import.meta.url).href;
- this.prefer3D=new URLSearchParams(location.search).get('graphics')!=='2d';this.scene3d=null;this.focusCamera=false;this.cameraZoom=1;
+ this.prefer3D=new URLSearchParams(location.search).get('graphics')!=='2d';this.scene3d=null;this.loading3D=false;this.renderQuality=1;this.frameAvg=1/60;this.qualityTime=0;this.focusCamera=false;this.cameraZoom=1;this.guardQueued=false;this.cameraLast=performance.now();
  $('focusCam').addEventListener('click',()=>{this.focusCamera=!this.focusCamera;$('focusCam').setAttribute('aria-pressed',String(this.focusCamera))});
- $('quality3d').addEventListener('click',()=>{this.prefer3D=!(this.prefer3D&&this.scene3d?.available);if(this.prefer3D&&!this.scene3d?.available){this.scene3d=new Flight3D();if(this.active)this.scene3d.begin(this.f)}this.quality()});this.quality();
+ $('quality3d').addEventListener('click',()=>{this.prefer3D=!(this.prefer3D&&this.scene3d?.available);if(this.prefer3D&&!this.scene3d?.available)this.ensure3D();this.quality()});this.quality();
+ $('guard').onclick=()=>{if(this.active){this.guardQueued=true;canvas.focus()}};
  canvas.addEventListener('pointerdown',e=>{if(!this.active)return;const b=canvas.getBoundingClientRect();this.target={x:(e.clientX-b.left-this.ox)/this.scale,y:(e.clientY-b.top-this.oy)/this.scale};canvas.focus()});
- document.addEventListener('keydown',e=>{if(!this.active)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D',' '].includes(e.key)){e.preventDefault();this.keys.add(e.key.toLowerCase());if(e.key!==' ')this.target=null}});
+ document.addEventListener('keydown',e=>{if(!this.active||document.querySelector('dialog[open]'))return;if(e.key.toLowerCase()==='e'&&!e.repeat){e.preventDefault();this.guardQueued=true;return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D',' '].includes(e.key)){e.preventDefault();this.keys.add(e.key.toLowerCase());if(e.key!==' ')this.target=null}});
  document.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{this.keys.clear();this.pressed=false});
  const fire=$('beam');fire.addEventListener('pointerdown',e=>{e.preventDefault();fire.setPointerCapture(e.pointerId);this.pressed=true});for(const ev of ['pointerup','pointercancel','lostpointercapture'])fire.addEventListener(ev,()=>this.pressed=false);
  }
  resize(){const b=this.canvas.getBoundingClientRect();this.w=b.width;this.h=b.height;const d=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.max(1,Math.round(this.w*d));this.canvas.height=Math.max(1,Math.round(this.h*d));this.c.setTransform(d,0,0,d,0,0);this.baseScale=this.scale=Math.max(.01,Math.min(this.w/FIELD.w,this.h/FIELD.h));this.ox=(this.w-FIELD.w*this.scale)/2;this.oy=(this.h-FIELD.h*this.scale)/2;this.bgSig=''}
- quality(){const b=$('quality3d'),ok=this.prefer3D&&this.scene3d?.available;b.textContent=ok?'3D':'2D';b.setAttribute('aria-pressed',String(Boolean(ok)));b.title=ok?'Switch to lightweight Canvas graphics':this.scene3d?.reason||'Enable 3D graphics (if supported)';this.canvas.dataset.renderer=ok?'webgl':'canvas'}
- begin(f){this.f=f;this.focusCamera=false;this.cameraZoom=1;$('focusCam').setAttribute('aria-pressed','false');if(this.prefer3D&&!this.scene3d)this.scene3d=new Flight3D();this.scene3d?.begin(f);this.quality();this.active=true;this.target=null;this.keys.clear();this.trail=[];this.pressed=false;this.resize();this.lastEvent='';this.lastUI=0;this.ui()}
- end(){this.active=false;this.keys.clear();this.target=null;this.pressed=false}
- step(dt){if(!this.active)return;const f=this.f,dx=(this.keys.has('d')||this.keys.has('arrowright')?1:0)-(this.keys.has('a')||this.keys.has('arrowleft')?1:0),dy=(this.keys.has('s')||this.keys.has('arrowdown')?1:0)-(this.keys.has('w')||this.keys.has('arrowup')?1:0);const input={dx,dy,target:dx||dy?null:this.target,fire:this.keys.has(' ')||this.pressed};for(let left=dt;left>0;left-=.05)flightStep(f,Math.min(.05,left),input);if(Math.hypot(f.ship.vx,f.ship.vy)>10){this.trail.push({x:f.ship.x,y:f.ship.y,a:1});if(this.trail.length>25)this.trail.shift()}for(const x of this.trail)x.a-=dt*1.7;this.trail=this.trail.filter(x=>x.a>0);const event=f.events.at(-1);if(event&&event!==this.lastEvent){this.onEvent(event);this.lastEvent=event}if(f.elapsed-this.lastUI>.10||f.ended){this.ui();this.lastUI=f.elapsed}}
- ui(){const f=this.f;if(!f)return;$('flightTitle').textContent=f.mission.name;$('flightObjective').textContent=f.mission.description;$('flightProgress').textContent=Math.min(progress(f),f.mission.goal)+' / '+f.mission.goal;$('flightHull').textContent=Math.ceil(f.ship.hull)+' / '+f.cfg.hull;$('flightHullBar').style.width=(f.ship.hull/f.cfg.hull*100)+'%';$('flightCargo').textContent=cargoCount(f)+' / '+f.cfg.capacity;$('flightCargoBar').style.width=(cargoCount(f)/f.cfg.capacity*100)+'%';$('flightStatus').textContent=f.events.at(-1)||f.mission.description;$('flightReady').textContent=ready(f)?'OBJECTIVE COMPLETE — DOCK':'EXPEDITION ACTIVE';$('dock').disabled=!canDock(f);$('dock').textContent=f.ended?'Ship disabled':'Dock & bank cargo';$('flightOre').textContent=f.cargo.ore;$('flightCrystal').textContent=f.cargo.crystal;$('flightRare').textContent=f.rare}
+ async ensure3D(){
+  if(this.loading3D||this.scene3d?.available||!this.prefer3D)return;this.loading3D=true;this.quality();
+  try{const {Flight3D}=await import('./flight3d.js');if(this.prefer3D){this.scene3d=new Flight3D();if(this.active)this.scene3d.begin(this.f)}}catch(e){this.scene3d={available:false,reason:'3D assets unavailable'};console.warn('3D assets unavailable; using Canvas fallback.',e)}finally{this.loading3D=false;this.quality()}
+ }
+ quality(){const b=$('quality3d'),ok=this.prefer3D&&this.scene3d?.available;b.textContent=ok?'3D':this.loading3D?'3D…':'2D';b.setAttribute('aria-pressed',String(Boolean(ok)));b.title=ok?'Switch to lightweight Canvas graphics':this.scene3d?.reason||'Enable 3D graphics (if supported)';this.canvas.dataset.renderer=ok?'webgl':'canvas'}
+ begin(f){this.f=f;this.focusCamera=false;this.cameraZoom=1;this.guardQueued=false;this.cameraLast=performance.now();$('focusCam').setAttribute('aria-pressed','false');if(this.prefer3D&&!this.scene3d?.available)this.ensure3D();this.scene3d?.begin?.(f);this.quality();this.active=true;this.target=null;this.keys.clear();this.trail=[];this.pressed=false;this.resize();this.lastEvent='';this.lastUI=0;this.ui()}
+ end(){this.active=false;this.keys.clear();this.target=null;this.pressed=false;this.guardQueued=false}
+ step(dt){if(!this.active)return;this.frameAvg=this.frameAvg*.96+dt*.04;this.qualityTime+=dt;if(this.qualityTime>3){if(this.frameAvg>1/28)this.renderQuality=Math.max(.65,this.renderQuality-.15);else if(this.frameAvg<1/55)this.renderQuality=Math.min(1,this.renderQuality+.15);this.qualityTime=0}const f=this.f,dx=(this.keys.has('d')||this.keys.has('arrowright')?1:0)-(this.keys.has('a')||this.keys.has('arrowleft')?1:0),dy=(this.keys.has('s')||this.keys.has('arrowdown')?1:0)-(this.keys.has('w')||this.keys.has('arrowup')?1:0);const input={dx,dy,target:dx||dy?null:this.target,fire:this.keys.has(' ')||this.pressed,guard:this.guardQueued};this.guardQueued=false;for(let left=dt;left>0;left-=.05)flightStep(f,Math.min(.05,left),input);if(Math.hypot(f.ship.vx,f.ship.vy)>10){this.trail.push({x:f.ship.x,y:f.ship.y,a:1});if(this.trail.length>25)this.trail.shift()}for(const x of this.trail)x.a-=dt*1.7;this.trail=this.trail.filter(x=>x.a>0);const event=f.events.at(-1);if(event&&event!==this.lastEvent){this.onEvent(event);this.lastEvent=event}if(f.elapsed-this.lastUI>.10||f.ended){this.ui();this.lastUI=f.elapsed}}
+ ui(){const f=this.f;if(!f)return;$('flightTitle').textContent=f.mission.name;$('flightObjective').textContent=f.mission.description;$('flightProgress').textContent=Math.min(progress(f),f.mission.goal)+' / '+f.mission.goal;$('flightHull').textContent=Math.ceil(f.ship.hull)+' / '+f.cfg.hull;$('flightHullBar').style.width=(f.ship.hull/f.cfg.hull*100)+'%';$('flightCargo').textContent=cargoCount(f)+' / '+f.cfg.capacity;$('flightCargoBar').style.width=(cargoCount(f)/f.cfg.capacity*100)+'%';$('flightStatus').textContent=f.events.at(-1)||f.mission.description;$('flightReady').textContent=ready(f)?'OBJECTIVE COMPLETE — DOCK':f.mission.type==='fleet'?'WAVE '+(f.wave+1)+' / 3'+(f.waveDelay>0?' · REINFORCEMENTS':''):'EXPEDITION ACTIVE';$('flightShield').textContent=f.guard>0?'ACTIVE':f.guardCooldown>0?f.guardCooldown.toFixed(1)+'s':'Ready';$('flightShieldBar').style.width=(f.guard>0?100:Math.max(0,1-f.guardCooldown/7)*100)+'%';$('guard').disabled=f.guardCooldown>0||f.ended;$('guard').textContent=f.guard>0?'Shield active':f.guardCooldown>0?'Shield '+Math.ceil(f.guardCooldown)+'s':'◇ Shield (E)';$('dock').disabled=!canDock(f);$('dock').textContent=f.ended?'Ship disabled':'Dock & bank cargo';$('flightOre').textContent=f.cargo.ore;$('flightCrystal').textContent=f.cargo.crystal;$('flightRare').textContent=f.rare}
  render(){if(!this.active||!this.w||!this.h)return;const c=this.c,f=this.f,t=f.elapsed,w=this.w,h=this.h;
  // Focus mode eases the camera towards the ship; screen-to-world input uses the same transform.
- const desired=this.focusCamera?1.55:1;this.cameraZoom+=(desired-this.cameraZoom)*.095;if(Math.abs(desired-this.cameraZoom)<.001)this.cameraZoom=desired;
+ const now=performance.now(),delta=Math.min(.35,Math.max(0,(now-this.cameraLast)/1000));this.cameraLast=now;const desired=this.focusCamera?1.55:1;this.cameraZoom+=(desired-this.cameraZoom)*(1-Math.exp(-delta*9));if(Math.abs(desired-this.cameraZoom)<.001)this.cameraZoom=desired;
  const sc=this.scale=this.baseScale*this.cameraZoom,worldW=FIELD.w*sc,worldH=FIELD.h*sc;
  const axis=(size,world,point)=>world<=size?(size-world)/2:Math.min(0,Math.max(size-world,size/2-point*sc));
  this.ox=axis(w,worldW,f.ship.x);this.oy=axis(h,worldH,f.ship.y);
- const three=Boolean(this.prefer3D&&this.scene3d?.render(f,this.baseScale));if(this.canvas.dataset.renderer!==(three?'webgl':'canvas'))this.quality();
+ const three=Boolean(this.prefer3D&&this.scene3d?.render?.(f,this.baseScale*this.renderQuality));if(this.canvas.dataset.renderer!==(three?'webgl':'canvas'))this.quality();
  if(this.bgSig!==w+':'+h+':'+f.sector){this.bg.width=Math.max(1,Math.round(w));this.bg.height=Math.max(1,Math.round(h));drawBattleSky(this.bg.getContext('2d'),w,h,f.sector,this.art);this.bgSig=w+':'+h+':'+f.sector}
  c.clearRect(0,0,w,h);c.drawImage(this.bg,0,0,w,h);c.save();c.translate(this.ox,this.oy);c.scale(sc,sc);
  c.strokeStyle='#6da1c629';c.strokeRect(10,10,FIELD.w-20,FIELD.h-20);
@@ -146,14 +150,19 @@ export class FlightView{
   line(c,[[tailX,tailY],[x,y]],g,Math.max(2,m.r*.65));glow(c,x,y,m.r*2.3,'#ff954b55');if(!three)asteroid(c,x,y,m.r,null,50+m.id,t)
  }
  if(!f.probe.found){const p=f.probe;glow(c,p.x,p.y,44,'#5be8f077');ring(c,p.x,p.y,23+(Math.sin(t*3)+1)*6,'#6eeff788',1.5);if(!three)poly(c,[[p.x,p.y-11],[p.x+10,p.y],[p.x,p.y+11],[p.x-10,p.y]],'#7cd8e8','#e7fcff')}
- for(const d of f.drone){if(d.hp<=0)continue;ship(c,d.x,d.y,Math.atan2(f.ship.y-d.y,f.ship.x-d.x),t,true,true,!three)}
+ for(const d of f.drone){if(d.hp<=0)continue;const size=d.role==='boss'?2.05:d.role==='gunship'?1.35:d.role==='fighter'?.82:1;ship(c,d.x,d.y,Math.atan2(f.ship.y-d.y,f.ship.x-d.x),t,true,true,!three,size)}
+ for(const a of f.allies)ship(c,a.x,a.y,f.ship.angle,t,false,true,!three,.53);
  for(const a of this.trail){glow(c,a.x,a.y,13,'rgba(40,194,255,'+(a.a*.13)+')')}
- const p=f.ship;ring(c,p.x,p.y,25,'#9feef255',1.3);ship(c,p.x,p.y,p.angle,t,false,Math.hypot(p.vx,p.vy)>5,!three);
+ const p=f.ship;ring(c,p.x,p.y,25,'#9feef255',1.3);ship(c,p.x,p.y,p.angle,t,false,Math.hypot(p.vx,p.vy)>5,!three,f.shipClass==='bulwark'?1.15:f.shipClass==='interceptor'?.9:1);
  if(three)c.drawImage(this.scene3d.canvas,0,0,FIELD.w,FIELD.h);
  label(c,'HOME DOCK',dock.x,dock.y+50,'#85fff0',12);
  for(const a of f.rocks){if(a.hp<=0)continue;if(a.kind==='rare')label(c,'PRISM',a.x,a.y+a.r+15,C.rare,11);if(a.hp<a.max){line(c,[[a.x-20,a.y-a.r-7],[a.x+20,a.y-a.r-7]],'#1d3045',5);line(c,[[a.x-20,a.y-a.r-7],[a.x-20+40*a.hp/a.max,a.y-a.r-7]],C[a.kind],4)}}
  if(!f.probe.found)label(c,'DISTRESS PROBE',f.probe.x,f.probe.y+37,'#7ee7ff',11);
- for(const d of f.drone){if(d.hp<=0)continue;line(c,[[d.x-19,d.y-29],[d.x+19,d.y-29]],'#221620',4);line(c,[[d.x-19,d.y-29],[d.x-19+38*d.hp/d.max,d.y-29]],'#ff7e80',3)}
+ for(const d of f.drone){if(d.hp<=0)continue;const boss=d.role==='boss',width=boss?104:38,y=d.y-(boss?60:d.role==='gunship'?37:29);line(c,[[d.x-width/2,y],[d.x+width/2,y]],'#221620',5);line(c,[[d.x-width/2,y],[d.x-width/2+width*d.hp/d.max,y]],boss?'#ffb779':'#ff7e80',4);if(boss)label(c,'MERIDIAN DREADNOUGHT',d.x,y-8,'#ffd7b1',11);if(d.telegraph>0){ring(c,d.x,d.y,boss?65:34,'#ff9a5cb0',2);line(c,[[d.x,d.y],[p.x,p.y]],'#ff9a5c44',1.2);glow(c,d.x,d.y,36,'#ffa76555')}}
+ for(const b of f.bolts){const len=Math.hypot(b.vx,b.vy)||1,dx=b.vx/len*17,dy=b.vy/len*17;c.save();c.globalCompositeOperation='screen';line(c,[[b.x-dx,b.y-dy],[b.x,b.y]],'#ff8d4278',7);line(c,[[b.x-dx,b.y-dy],[b.x,b.y]],'#fff2c4',2);glow(c,b.x,b.y,13,'#ff632d88');c.restore()}
+ for(const b of f.wingBeams){line(c,[[b.x,b.y],[b.tx,b.ty]],'#5ac8ff60',5);line(c,[[b.x,b.y],[b.tx,b.ty]],'#a4e9ff',1.4)}
+ if(f.guard>0){glow(c,p.x,p.y,51,'#6acbff42');ring(c,p.x,p.y,43,'#94e3ff',2.4);ring(c,p.x,p.y,48,'#77b9ff66',1)}
+ if(f.waveDelay>0){label(c,'WAVE CLEARED · NEXT WAVE IN '+Math.ceil(f.waveDelay),FIELD.w*.5,58,'#ffdcad',17)}
  if(f.hit>0){ring(c,p.x,p.y,36,'#ff8276aa',3);for(const d of f.drone){if(d.hp<=0||Math.hypot(d.x-p.x,d.y-p.y)>66)continue;c.save();c.globalCompositeOperation='screen';line(c,[[d.x,d.y],[p.x,p.y]],'#ff71355a',10);line(c,[[d.x,d.y],[p.x,p.y]],'#ff9a60',2.7);line(c,[[d.x,d.y],[p.x,p.y]],'#fff2ca',.9);glow(c,p.x,p.y,25,'#ff985c66');c.restore()}}
  if(f.beam){const b=f.beam,col=b.kind==='combat'?'#ffbc8a':'#70fbe3';c.save();c.globalCompositeOperation='screen';line(c,[[p.x,p.y],[b.x,b.y]],col+'20',23);line(c,[[p.x,p.y],[b.x,b.y]],col+'70',10);line(c,[[p.x,p.y],[b.x,b.y]],col,3.8);line(c,[[p.x,p.y],[b.x,b.y]],'#fffbe9',1.4);glow(c,p.x,p.y,22,col+'66');glow(c,b.x,b.y,41,col+'99');glow(c,b.x,b.y,12,'#fff1c9d9');c.restore();for(let i=0;i<7;i++){const a=t*5+i*2.4;line(c,[[b.x,b.y],[b.x+Math.cos(a)*(9+rnd(i)*20),b.y+Math.sin(a)*(9+rnd(i)*20)]],col,1.3)}}
  for(const effect of f.effects){const k=1-effect.life/.8,color=effect.kind==='combat'?'#ffa86b':C[effect.kind]||'#d5f3ff';c.save();c.globalCompositeOperation='screen';glow(c,effect.x,effect.y,18+k*48,color+'60');glow(c,effect.x,effect.y,Math.max(1,18*(1-k)),'#fff5c6bd');ring(c,effect.x,effect.y,8+k*48,color+'58',1.3);c.restore();for(let i=0;i<24;i++){const a=i*2.399,rad=6+k*(40+rnd(i*33)*52),x=effect.x+Math.cos(a)*rad,y=effect.y+Math.sin(a)*rad;c.globalAlpha=effect.life/.8;line(c,[[x,y],[x+Math.cos(a)*(5+8*(1-k)),y+Math.sin(a)*(5+8*(1-k))]],i%3?'#ffc393':color,1.1+rnd(i)*2);if(i%4===0)glow(c,x,y,6,color+'70');c.globalAlpha=1}}

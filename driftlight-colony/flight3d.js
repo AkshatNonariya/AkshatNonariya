@@ -62,6 +62,19 @@ function buildShip(enemy,tex){
  for(let j=0;j<5;j++)box(g,-18+j*5,-3,11.4,1.4,.8,.5,em);
  return batch(g);
 }
+function buildCapital(tex){
+ const g=new Group(),armor=mat('#99877c',.72,.46),shadow=mat('#262330',.7,.5),deck=mat('#77615b',.55,.48,{map:tex}),glow=mat('#ff7d3e',.2,.4,{emissive:'#ff4810',emissiveIntensity:2.1}),gold=mat('#b2815a',.75,.4);
+ hull(g,[[64,0],[42,23],[7,34],[-50,30],[-62,14],[-62,-14],[-50,-30],[7,-34],[42,-23]],-7,4,shadow,.18);
+ hull(g,[[60,0],[39,19],[5,29],[-47,25],[-55,0],[-47,-25],[5,-29],[39,-19]],3,12,armor,.17);
+ hull(g,[[38,0],[17,12],[-22,14],[-43,8],[-43,-8],[-22,-14],[17,-12]],11,19,deck,.13);
+ hull(g,[[12,0],[-2,9],[-20,8],[-29,0],[-20,-8],[-2,-9]],19,25,shadow,.16);box(g,-9,0,25,13,6,2,glow);
+ for(const side of [-1,1]){
+  hull(g,[[24,side*17],[-16,side*35],[-50,side*40],[-60,side*27],[-35,side*19]],-1,9,armor,.13);
+  for(let i=0;i<4;i++){box(g,-38+i*15,side*21,11,8,6,4,shadow);cyl(g,-33+i*15,side*21,14,1.6,11,gold)}
+  for(let i=0;i<6;i++){box(g,-45+i*12,side*29,8,5,1.7,1,glow)}
+  cyl(g,-55,side*25,1,7,20,shadow);cyl(g,-66,side*25,1,5.7,3,glow)
+ }cyl(g,-61,0,0,9,15,shadow);cyl(g,-69,0,0,6.5,3,glow);return batch(g)
+}
 function rockGeometry(seed){
  const geo=new IcosahedronGeometry(1,6),p=geo.attributes.position,colors=[];
  for(let i=0;i<p.count;i++){
@@ -119,7 +132,7 @@ export class Flight3D{
    const sun=new DirectionalLight('#ffd2a2',3.1);sun.position.set(350,370,750);this.scene.add(sun);
    const rim=new DirectionalLight('#66aaff',1.15);rim.position.set(-450,-230,360);this.scene.add(rim);
    this.flash=new PointLight('#ffad65',0,160,2);this.scene.add(this.flash);
-   const tex=panelTexture();this.rockTex=rockTexture();this.templates={player:buildShip(false,tex),enemy:buildShip(true,tex),dock:buildDock(),probe:buildProbe()};
+   const tex=panelTexture();this.rockTex=rockTexture();this.templates={player:buildShip(false,tex),enemy:buildShip(true,tex),boss:buildCapital(tex),dock:buildDock(),probe:buildProbe()};
    this.available=true;
   }catch(e){console.warn('3D renderer unavailable; using Canvas graphics.',e);this.available=false;this.reason='3D initialization failed';this.renderer?.dispose()}
  }
@@ -136,8 +149,9 @@ export class Flight3D{
    obj('dock','dock',d.x,d.y,-3);if(!f.probe.found){const o=obj('probe','probe',f.probe.x,f.probe.y,0);o.rotation.z=t*.35}
    for(const a of f.rocks){if(a.hp<=0)continue;const o=obj('rock'+a.id,'rock',a.x,a.y,-3,a.id+31,a.kind);o.scale.setScalar(a.r*.96);o.rotation.set(.27+random(a.id)*.5,.15,t*.025+a.id*.9)}
    for(const m of f.meteors){const o=obj('meteor'+m.id,'rock',m.x,m.y,-2,m.id+173);o.scale.setScalar(m.r*.95);o.rotation.set(t*.3+m.id,t*.23,t*.18)}
-   for(const d of f.drone){if(d.hp<=0)continue;const o=obj('enemy'+d.id,'enemy',d.x,d.y,1.5);o.rotation.set(.13*Math.cos(t*2+d.id),.07,-Math.atan2(p.y-d.y,p.x-d.x))}
-   const o=obj('player','player',p.x,p.y,2);o.rotation.set(.16*Math.sin(t*2)*Math.min(1,Math.hypot(p.vx,p.vy)/100),-.07,-p.angle);
+   for(const d of f.drone){if(d.hp<=0)continue;const o=obj('enemy'+d.id,d.role==='boss'?'boss':'enemy',d.x,d.y,1.5);o.scale.setScalar(d.role==='gunship'?1.3:d.role==='fighter'?.82:1);o.rotation.set(.13*Math.cos(t*2+d.id),.07,-Math.atan2(p.y-d.y,p.x-d.x))}
+   for(const a of f.allies){const wing=obj('ally'+a.id,'player',a.x,a.y,1);wing.scale.setScalar(.53);wing.rotation.z=-p.angle}
+   const o=obj('player','player',p.x,p.y,2);o.scale.set(f.shipClass==='interceptor'?1.05:1,f.shipClass==='bulwark'?1.22:f.shipClass==='interceptor'?.78:1,f.shipClass==='bulwark'?1.18:1);o.rotation.set(.16*Math.sin(t*2)*Math.min(1,Math.hypot(p.vx,p.vy)/100),-.07,-p.angle);
    for(const [key,model] of this.objects)if(!shown.has(key))model.visible=false;
    const impact=f.beam||f.effects.at(-1);if(impact){this.flash.color.set(f.beam?.kind==='mining'?'#70ffdb':'#ff993c');this.place(this.flash,impact.x,impact.y,22);this.flash.intensity=f.beam?3300:4500*(impact.life/.8)}else this.flash.intensity=0;
    this.renderer.render(this.scene,this.camera);return true;
