@@ -1,0 +1,126 @@
+"""Single-worker FastAPI dashboard and authenticated API."""
+import hmac
+import io
+from contextlib import asynccontextmanager
+from concurrent.futures import ThreadPoolExecutor
+from fastapi import FastAPI, Depends, HTTPException, Header, Request, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageOps, UnidentifiedImageError
+from . import config
+from .models import Brief, Decision
+from .pipeline import Pipeline
+from .providers import get_provider
+from .render import export
+from .store import Store, Conflict, NotFound
+
+def create_app(root=config.DATA, token=config.TOKEN, provider=None):
+    store=Store(root)
+    pipeline=Pipeline(store,provider)
+    @asynccontextmanager
+    async def lifespan(app):
+        # Single-process deployment. Mark interrupted jobs recoverable on restart.
+        for p in store.list():
+            if p["status"] in {"planning","rendering"}:
+                store.change(p["id"],[p["status"]],p["status"]+"_failed",
+                    {"error":"Worker restarted before completing this job. Retry when ready."},p["revision"])
+        pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix="chronos")
+        app.state.pool=pool
+        yield
+        pool.shutdown(wait=True,cancel_futures=False)
+
+    app=FastAPI(title="CHRONOS AI Studio",version="0.1.0",lifespan=lifespan)
+    app.state.store=store
+    app.state.pipeline=pipeline
+    def auth(authorization: str | None=Header(default=None)):
+        if token and not hmac.compare_digest(authorization or "","Bearer "+token):
+            raise HTTPException(401,"Studio token required")
+    guard=[Depends(auth)]
+    @app.exception_handler(Conflict)
+    async def conflict(_,exc):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail":str(exc)},status_code=409)
+    @app.exception_handler(NotFound)
+    async def notfound(_,exc):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail":str(exc)},status_code=404)
+
+    @app.get("/health")
+    def health():
+        return {"status":"ok"}
+    @app.get("/api/settings",dependencies=guard)
+    def settings():
+        import shutil
+        return {"provider":provider.name if provider else "Offline draft","model":getattr(provider,"model",None),
+            "render_available":bool(shutil.which("ffmpeg") and shutil.which("ffprobe")),"budget":"No paid API required",
+            "approval":"Required for rendering and final export","deployment":"Single-worker CPU"}
+    @app.get("/api/projects",dependencies=guard)
+    def projects():
+        return store.list()
+    @app.post("/api/projects",dependencies=guard,status_code=201)
+    def create(brief: Brief):
+        return store.create(brief.model_dump(mode="json"))
+    @app.get("/api/projects/{pid}",dependencies=guard)
+    def project(pid:str):
+        return store.get(pid)
+    @app.put("/api/projects/{pid}/brief",dependencies=guard)
+    def edit(pid:str,brief:Brief,revision:int=Query(ge=0)):
+        return store.change(pid,["draft","rejected","planning_failed"],"draft",{"brief":brief.model_dump(mode="json"),"agents":[],"approvals":[],"error":None,**{k:None for k in ("research","plan","script","storyboard","packaging","preflight","render","qa")}},revision)
+    @app.put("/api/projects/{pid}/reference",dependencies=guard)
+    async def reference(pid:str,request:Request,revision:int=Query(ge=0)):
+        p=store.get(pid)
+        if p["status"]!="draft" or p["revision"]!=revision:
+            raise Conflict("Reference images may be uploaded to the current draft only")
+        content=bytearray()
+        async for chunk in request.stream():
+            content.extend(chunk)
+            if len(content)>8*1024*1024: raise HTTPException(413,"Maximum 8 MB")
+        try:
+            with Image.open(io.BytesIO(content)) as im:
+                if im.format not in {"JPEG","PNG","WEBP"} or im.width*im.height>16_000_000:
+                    raise ValueError("Image must be PNG, JPEG, or WebP under 16 megapixels")
+                im.load()
+                asset=ImageOps.exif_transpose(im).convert("RGB")
+                asset.thumbnail((1280,720))
+            # Normalize image bytes, never use an untrusted filename.
+            normalized=io.BytesIO(); asset.save(normalized,format="PNG")
+        except (UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError) as exc:
+            raise HTTPException(400,"Invalid or oversized reference image") from exc
+        new=store.change(pid,["draft"],"draft",{"has_reference":True},revision)
+        (store.directory(pid)/"reference.png").write_bytes(normalized.getvalue())
+        return new
+    @app.post("/api/projects/{pid}/plan",dependencies=guard,status_code=202)
+    def plan(pid:str,revision:int=Query(ge=0)):
+        p=pipeline.start(pid,revision)
+        app.state.pool.submit(pipeline.plan,pid)
+        return p
+    @app.post("/api/projects/{pid}/script-decision",dependencies=guard)
+    def decision(pid:str,decision:Decision):
+        p=pipeline.decide_plan(pid,decision)
+        if decision.approve: app.state.pool.submit(pipeline.produce,pid)
+        return p
+    @app.post("/api/projects/{pid}/retry-render",dependencies=guard,status_code=202)
+    def retry(pid:str,revision:int=Query(ge=0)):
+        result=pipeline.retry_render(pid,revision)
+        app.state.pool.submit(pipeline.produce,pid)
+        return result
+    @app.post("/api/projects/{pid}/final-decision",dependencies=guard)
+    def final(pid:str,decision:Decision):
+        return pipeline.decide_final(pid,decision)
+    @app.get("/api/projects/{pid}/preview/{filename}",dependencies=guard)
+    def preview(pid:str,filename:str):
+        p=store.get(pid)
+        if p["status"] not in ["awaiting_final_approval","released"] or filename not in ("video.mp4","thumbnail.png","captions.srt","script.txt"):
+            raise HTTPException(404,"Preview unavailable")
+        file=store.directory(pid)/filename
+        if not file.is_file(): raise HTTPException(404,"File missing")
+        return FileResponse(file)
+    @app.get("/api/projects/{pid}/export",dependencies=guard)
+    def download(pid:str):
+        p=store.get(pid)
+        if p["status"]!="released": raise HTTPException(403,"Final approval required")
+        return FileResponse(export(p,store.directory(pid)),filename="chronos-export.zip")
+    app.mount("/",StaticFiles(directory=config.ROOT/"chronos"/"static",html=True),name="dashboard")
+    return app
+
+app=create_app(provider=get_provider())

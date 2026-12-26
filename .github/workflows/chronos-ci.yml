@@ -1,0 +1,35 @@
+name: CHRONOS Studio CI
+on:
+  push:
+    paths:
+      - "chronos-ai-studio/**"
+      - ".github/workflows/chronos-ci.yml"
+  pull_request:
+    paths:
+      - "chronos-ai-studio/**"
+      - ".github/workflows/chronos-ci.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: chronos-ai-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: node --check chronos/static/app.js
+      - run: python -m chronos.cli demo --output demo-data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronos-demo
+          path: chronos-ai-studio/demo-data/projects/*/chronos-export.zip
+          retention-days: 7
