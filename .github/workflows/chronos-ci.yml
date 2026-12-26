@@ -1,0 +1,80 @@
+name: CHRONOS Studio CI
+on:
+  push:
+    branches: [main]
+    paths:
+      - "chronos-ai-studio/**"
+      - ".github/workflows/chronos-ci.yml"
+  pull_request:
+    paths:
+      - "chronos-ai-studio/**"
+      - ".github/workflows/chronos-ci.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: chronos-ai-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: node --check chronos/static/app.js
+      - run: python -m chronos.cli demo --output demo-data
+      - run: python scripts/prepare_space.py space-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronos-demo
+          path: chronos-ai-studio/demo-data/projects/*/chronos-export.zip
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronos-docker-space
+          path: chronos-ai-studio/space-package/
+          include-hidden-files: true
+          retention-days: 7
+  blender-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: chronos-ai-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg fonts-dejavu-core libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri xvfb xauth
+      - run: pip install -r requirements.txt
+      - run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python -m chronos.cli demo --visual-engine blender --output blender-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronos-blender-preview
+          path: chronos-ai-studio/blender-demo/projects/*/chronos-export.zip
+          retention-days: 7
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: chronos-ai-studio
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t chronos-ci .
+      - run: |
+          docker run -d --name chronos-test -e CHRONOS_TOKEN=fixture-test-token-1234567890 -p 127.0.0.1:7860:7860 chronos-ci
+          for i in $(seq 1 30); do
+            if curl -f -s http://127.0.0.1:7860/health; then break; fi
+            sleep 2
+          done
+          curl -f -s -H 'Authorization: Bearer fixture-test-token-1234567890' http://127.0.0.1:7860/api/settings
+      - if: always()
+        run: docker logs chronos-test || true; docker rm -f chronos-test || true

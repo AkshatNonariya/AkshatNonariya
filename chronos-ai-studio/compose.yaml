@@ -1,0 +1,28 @@
+services:
+  studio:
+    build:
+      context: .
+      args:
+        WITH_BLENDER: "${WITH_BLENDER:-0}"
+        WITH_PIPER: "${WITH_PIPER:-0}"
+    ports:
+      - "127.0.0.1:7860:7860"
+    environment:
+      APP_ENV: production
+      CHRONOS_TOKEN: "${CHRONOS_TOKEN:?Set a private 24-character token}"
+      OLLAMA_URL: "${OLLAMA_URL:-}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen2.5:3b}"
+      CHRONOS_OLLAMA_TOKEN: "${CHRONOS_OLLAMA_TOKEN:-}"
+      CHRONOS_COMFY_URL: "${CHRONOS_COMFY_URL:-}"
+      CHRONOS_COMFY_WORKFLOW: "${CHRONOS_COMFY_WORKFLOW:-}"
+      CHRONOS_COMFY_TOKEN: "${CHRONOS_COMFY_TOKEN:-}"
+      CHRONOS_YOUTUBE_CLIENT_ID: "${CHRONOS_YOUTUBE_CLIENT_ID:-}"
+      CHRONOS_YOUTUBE_CLIENT_SECRET: "${CHRONOS_YOUTUBE_CLIENT_SECRET:-}"
+      CHRONOS_YOUTUBE_REDIRECT_URI: "${CHRONOS_YOUTUBE_REDIRECT_URI:-}"
+      CHRONOS_PIPER_MODEL: "${CHRONOS_PIPER_MODEL:-}"
+    volumes:
+      - chronos-data:/data
+      - ./deploy:/workflows:ro
+    restart: unless-stopped
+volumes:
+  chronos-data:

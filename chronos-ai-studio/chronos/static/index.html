@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHRONOS — AI Studio</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="shell">
+<aside>
+<div class="brand"><div class="mark">C</div><div>CHRONOS<span>AI STUDIO</span></div></div>
+<button id="new" class="new">＋ New production</button>
+<div class="section-label">WORKSPACE</div>
+<nav><button class="nav active" id="browse">▦ &nbsp; Productions</button><button class="nav" id="settings">⚙ &nbsp; Studio settings</button></nav>
+<div class="section-label">PROJECTS</div><div id="projects">Loading…</div>
+<div class="aside-foot"><i></i> Approval mode <span>● ACTIVE</span></div>
+</aside>
+<main>
+<header><div class="crumb">Studio / <span id="crumb">Production workspace</span></div><div class="headright"><span class="pill" id="provider">Checking engine</span><button id="tokenButton" class="outline">Access token</button></div></header>
+<section id="work" aria-live="polite"></section>
+<footer>CHRONOS AI Studio <span>CPU-first · English · No paid API required</span></footer>
+</main>
+</div>
+<dialog id="tokenDialog"><form id="tokenForm"><h2>Studio access</h2><p>Enter the token configured on your server. The token is kept for this browser session.</p><input type="password" id="token" autocomplete="current-password" placeholder="Access token"><div class="actions"><button type="button" class="outline" id="closeToken">Cancel</button><button class="primary">Connect</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body></html>

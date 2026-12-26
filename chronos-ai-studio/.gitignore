@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+data/
+dist/
+*.sqlite*
+.DS_Store
+demo-data/
+blender-demo/
+space-package/
+
+*.onnx
+*.onnx.json
+*.safetensors

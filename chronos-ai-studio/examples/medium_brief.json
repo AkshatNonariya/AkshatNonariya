@@ -1,0 +1,16 @@
+{
+  "topic": "How to evaluate an online claim",
+  "niche": "Mixed",
+  "audience": "Curious general audience",
+  "style": "Hybrid",
+  "language": "English",
+  "minutes": 5,
+  "preview": false,
+  "sources": [
+    {"label":"Identify the claim","note":"A claim is easier to evaluate when it is specific. Begin by separating the statement itself from the emotional language surrounding it. What exactly is being asserted? Is it about a single event, a broad trend, or a prediction? Write the claim in your own words, maintaining its meaning. Look for words like all, always, never, and guaranteed. Those words may make the statement stronger than the evidence allows. A clearer question makes it easier to search for relevant information and compare sources without accidentally changing the subject."},
+    {"label":"Trace the original source","note":"A post may quote a second post, which quotes a headline, which summarizes an article. Each step can remove context. Whenever possible, trace the claim back to its original source. Look for the date, author, full statement, and any linked document. A quotation may be accurate but incomplete. A graph may be cropped in a way that changes the impression it creates. Instead of reacting immediately, write down what the original source actually says. If you cannot find it, mark the claim as unresolved rather than pretending you have verified it."},
+    {"label":"Compare independent evidence","note":"Two articles are not necessarily two independent pieces of evidence. They may both quote the same interview, press release, or report. Try to distinguish repeated coverage from separate confirmation. Compare the details and see whether different sources describe the same thing in compatible ways. Look for disagreements and understand what the disagreement is about. A difference in methodology or definitions might explain why two results appear to conflict. You do not need every source to agree, but you should avoid counting the same underlying evidence twice."},
+    {"label":"Inspect the context","note":"Numbers and quotations are more useful when you understand their context. Ask what was measured, who was included, when the observation was made, and what baseline was used. A percentage can sound dramatic while representing a small absolute change. A single example can be memorable without establishing a general pattern. Check whether a chart's axes, units, or timeframe support the way it is being described. Pay attention to limitations stated by the original author. This approach helps you distinguish the observation from the interpretation layered on top of it."},
+    {"label":"Make a provisional judgment","note":"After comparing the sources, choose a conclusion that matches the quality of the evidence. You could say that the claim is supported, that the evidence is mixed, or that there is not enough information to decide. A provisional conclusion can change when additional evidence becomes available. Keep a brief record of the strongest supporting source and the most important unresolved question. Before sharing, ask whether your summary is fair to the original material. A careful explanation is more useful than certainty that the evidence does not justify."}
+  ]
+}

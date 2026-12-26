@@ -1,0 +1,675 @@
+{
+  "title": "Suez: A Shortcut Through History",
+  "duration": 40,
+  "atlases": {
+    "world": [
+      -58,
+      -43,
+      105,
+      65
+    ],
+    "east": [
+      13,
+      15,
+      49,
+      39
+    ],
+    "isthmus": [
+      29.2,
+      27.2,
+      37,
+      33.2
+    ]
+  },
+  "sources": [
+    {
+      "label": "Suez Canal Authority \u2013 Canal History",
+      "url": "https://www.suezcanal.gov.eg/English/About/SuezCanal/Pages/CanalHistory.aspx"
+    },
+    {
+      "label": "NASA Earth Observatory \u2013 The New Suez Canal",
+      "url": "https://science.nasa.gov/earth/earth-observatory/the-new-suez-canal-87948/"
+    },
+    {
+      "label": "Natural Earth public-domain vector data",
+      "url": "https://www.naturalearthdata.com/about/terms-of-use/"
+    }
+  ],
+  "media_notes": [
+    "Land coastline simplified from Natural Earth 1:50m public-domain geography.",
+    "Relief and sea color are procedural illustration, not actual satellite imagery.",
+    "Shipping and canal routes are illustrative rather than navigational.",
+    "Construction cutaway is generated historical illustration, not archival footage.",
+    "Narration, music and effects original generated stems; no reference audio used.",
+    "Animated construction schematic is conceptual and not to scale; illustrative, not surveyed terrain."
+  ],
+  "shots": [
+    {
+      "start": 0,
+      "end": 8.7,
+      "type": "map",
+      "atlas": "world",
+      "camera_start": [
+        21,
+        1.3,
+        152
+      ],
+      "camera_end": [
+        22,
+        1.3,
+        151
+      ],
+      "tag": "MARITIME HISTORY",
+      "headline": "The long way around",
+      "subhead": "Europe to Asia \u2022 before 1869",
+      "headline_at": 0.55,
+      "routes": [
+        {
+          "points": [
+            [
+              -10,
+              38
+            ],
+            [
+              -13,
+              30
+            ],
+            [
+              -19,
+              19
+            ],
+            [
+              -20,
+              6
+            ],
+            [
+              -13,
+              -9
+            ],
+            [
+              -5,
+              -24
+            ],
+            [
+              11,
+              -36
+            ],
+            [
+              23,
+              -37
+            ],
+            [
+              37,
+              -30
+            ],
+            [
+              49,
+              -18
+            ],
+            [
+              56,
+              -1
+            ],
+            [
+              64,
+              12
+            ],
+            [
+              72,
+              19
+            ]
+          ],
+          "start": 0.8,
+          "end": 8.2,
+          "color": "red",
+          "width": 4,
+          "marker": true
+        }
+      ],
+      "labels": [
+        {
+          "text": "EUROPE",
+          "at": [
+            10,
+            40
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 0.85
+        },
+        {
+          "text": "AFRICA",
+          "at": [
+            18,
+            1
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 1.2
+        },
+        {
+          "text": "ASIA",
+          "at": [
+            67,
+            37
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 0.9
+        },
+        {
+          "text": "Atlantic Ocean",
+          "at": [
+            -31,
+            -2
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 0.95
+        },
+        {
+          "text": "Indian Ocean",
+          "at": [
+            54,
+            -8
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 0.95
+        },
+        {
+          "text": "Cape of Good Hope",
+          "at": [
+            18.5,
+            -34.4
+          ],
+          "kind": "place",
+          "color": "ivory",
+          "scale": 0.82,
+          "appear": 4.3
+        }
+      ]
+    },
+    {
+      "start": 8.7,
+      "end": 15.5,
+      "type": "map",
+      "atlas": "east",
+      "camera_start": [
+        31.5,
+        28.0,
+        31
+      ],
+      "camera_end": [
+        32.0,
+        29.0,
+        22.8
+      ],
+      "headline": "Two seas. One isthmus.",
+      "subhead": "The geographic obstacle",
+      "headline_at": 9.4,
+      "labels": [
+        {
+          "text": "Mediterranean Sea",
+          "at": [
+            25.3,
+            34.6
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 1.05,
+          "appear": 8.8
+        },
+        {
+          "text": "EGYPT",
+          "at": [
+            29,
+            26.3
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 1,
+          "appear": 9.3
+        },
+        {
+          "text": "Red Sea",
+          "at": [
+            36.2,
+            24.0
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 1,
+          "appear": 9.3
+        },
+        {
+          "text": "Suez",
+          "at": [
+            32.55,
+            29.97
+          ],
+          "kind": "place",
+          "color": "gold",
+          "scale": 0.9,
+          "appear": 10.5
+        }
+      ],
+      "pulses": [
+        {
+          "at": [
+            32.4,
+            30.6
+          ],
+          "start": 10.5
+        }
+      ]
+    },
+    {
+      "type": "illustration",
+      "start": 15.5,
+      "end": 20.3,
+      "asset": "canal-construction.png",
+      "headline": "1859",
+      "subhead": "Construction begins",
+      "headline_at": 15.9
+    },
+    {
+      "type": "canal_diagram",
+      "start": 20.3,
+      "end": 25.7,
+      "headline": "A passage through the isthmus"
+    },
+    {
+      "start": 25.7,
+      "end": 32.1,
+      "type": "map",
+      "atlas": "isthmus",
+      "camera_start": [
+        32.9,
+        30.48,
+        6.8
+      ],
+      "camera_end": [
+        32.85,
+        30.52,
+        5.6
+      ],
+      "headline": "17 NOV 1869",
+      "subhead": "The passage opens",
+      "headline_at": 25.9,
+      "labels": [
+        {
+          "text": "Mediterranean Sea",
+          "at": [
+            32.35,
+            31.83
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 0.9,
+          "appear": 25.9
+        },
+        {
+          "text": "Port Said",
+          "at": [
+            32.3,
+            31.26
+          ],
+          "kind": "place",
+          "color": "gold",
+          "scale": 1,
+          "appear": 26.4
+        },
+        {
+          "text": "Suez",
+          "at": [
+            32.55,
+            29.97
+          ],
+          "kind": "place",
+          "color": "gold",
+          "scale": 1,
+          "appear": 27.3
+        },
+        {
+          "text": "EGYPT",
+          "at": [
+            30.65,
+            30.3
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 0.85,
+          "appear": 26.2
+        },
+        {
+          "text": "Gulf of Suez",
+          "at": [
+            33.25,
+            29.48
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 0.85,
+          "appear": 28
+        }
+      ],
+      "routes": [
+        {
+          "points": [
+            [
+              32.3,
+              31.26
+            ],
+            [
+              32.32,
+              31.0
+            ],
+            [
+              32.3,
+              30.79
+            ],
+            [
+              32.34,
+              30.61
+            ],
+            [
+              32.48,
+              30.38
+            ],
+            [
+              32.52,
+              30.25
+            ],
+            [
+              32.55,
+              29.97
+            ]
+          ],
+          "start": 26.6,
+          "end": 30.8,
+          "color": "gold",
+          "width": 5,
+          "marker": true
+        }
+      ],
+      "pulses": [
+        {
+          "at": [
+            32.55,
+            29.97
+          ],
+          "start": 30.6
+        }
+      ]
+    },
+    {
+      "start": 32.1,
+      "end": 40,
+      "type": "map",
+      "atlas": "world",
+      "camera_start": [
+        21,
+        1.3,
+        152
+      ],
+      "camera_end": [
+        22,
+        1.3,
+        151
+      ],
+      "headline": "A new route through Egypt",
+      "subhead": "Old route: red  \u2022  New route: gold",
+      "headline_at": 35.3,
+      "routes": [
+        {
+          "points": [
+            [
+              -10,
+              38
+            ],
+            [
+              -13,
+              30
+            ],
+            [
+              -19,
+              19
+            ],
+            [
+              -20,
+              6
+            ],
+            [
+              -13,
+              -9
+            ],
+            [
+              -5,
+              -24
+            ],
+            [
+              11,
+              -36
+            ],
+            [
+              23,
+              -37
+            ],
+            [
+              37,
+              -30
+            ],
+            [
+              49,
+              -18
+            ],
+            [
+              56,
+              -1
+            ],
+            [
+              64,
+              12
+            ],
+            [
+              72,
+              19
+            ]
+          ],
+          "start": 0,
+          "end": 1,
+          "color": "red",
+          "width": 2,
+          "marker": false
+        },
+        {
+          "points": [
+            [
+              -10,
+              38
+            ],
+            [
+              -6,
+              36
+            ],
+            [
+              0,
+              36.5
+            ],
+            [
+              9,
+              37.6
+            ],
+            [
+              15,
+              34.9
+            ],
+            [
+              24,
+              34
+            ],
+            [
+              30,
+              31.6
+            ],
+            [
+              32.3,
+              31.26
+            ],
+            [
+              32.33,
+              30.6
+            ],
+            [
+              32.48,
+              30.3
+            ],
+            [
+              32.55,
+              29.97
+            ],
+            [
+              34,
+              27.6
+            ],
+            [
+              38,
+              21
+            ],
+            [
+              43.2,
+              13
+            ],
+            [
+              49,
+              13
+            ],
+            [
+              59,
+              16
+            ],
+            [
+              72,
+              19
+            ]
+          ],
+          "start": 32.2,
+          "end": 38.1,
+          "color": "gold",
+          "width": 5,
+          "marker": true
+        }
+      ],
+      "labels": [
+        {
+          "text": "EUROPE",
+          "at": [
+            10,
+            40
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 0.85
+        },
+        {
+          "text": "AFRICA",
+          "at": [
+            18,
+            1
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 1.2
+        },
+        {
+          "text": "ASIA",
+          "at": [
+            67,
+            37
+          ],
+          "kind": "region",
+          "color": "ivory",
+          "scale": 0.9
+        },
+        {
+          "text": "Atlantic Ocean",
+          "at": [
+            -31,
+            -2
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 0.95
+        },
+        {
+          "text": "Indian Ocean",
+          "at": [
+            54,
+            -8
+          ],
+          "kind": "water",
+          "color": "blue",
+          "scale": 0.95
+        },
+        {
+          "text": "Suez Canal",
+          "at": [
+            32.4,
+            30.6
+          ],
+          "kind": "place",
+          "color": "gold",
+          "scale": 0.86,
+          "appear": 32.5
+        }
+      ],
+      "pulses": [
+        {
+          "at": [
+            32.4,
+            30.6
+          ],
+          "start": 34.3
+        }
+      ]
+    }
+  ],
+  "captions": [
+    {
+      "start": 0.6,
+      "end": 8,
+      "text": "For centuries, ships travelling between Europe and the ports of Asia faced an immense detour around Africa."
+    },
+    {
+      "start": 8.7,
+      "end": 14.2,
+      "text": "But in Egypt, a narrow strip of desert stood between two seas."
+    },
+    {
+      "start": 14.8,
+      "end": 19.5,
+      "text": "In eighteen fifty-nine, work began on a canal through the isthmus of Suez."
+    },
+    {
+      "start": 20.3,
+      "end": 25.2,
+      "text": "For a decade, workers carved a passage through sand and lakes."
+    },
+    {
+      "start": 25.8,
+      "end": 31,
+      "text": "On November seventeenth, eighteen sixty-nine, the Suez Canal opened."
+    },
+    {
+      "start": 31.5,
+      "end": 36.5,
+      "text": "Ships could now sail from the Mediterranean into the Red Sea."
+    },
+    {
+      "start": 37,
+      "end": 39.7,
+      "text": "A new route reshaped global trade."
+    }
+  ]
+}
