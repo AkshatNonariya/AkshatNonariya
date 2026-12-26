@@ -12,6 +12,8 @@ from .models import Brief, Decision
 from .pipeline import Pipeline
 from .providers import get_provider
 from .render import export
+from .animation import engine_options
+from .voice import voice_options
 from .store import Store, Conflict, NotFound
 
 def create_app(root=config.DATA, token=config.TOKEN, provider=None):
@@ -29,7 +31,7 @@ def create_app(root=config.DATA, token=config.TOKEN, provider=None):
         yield
         pool.shutdown(wait=True,cancel_futures=False)
 
-    app=FastAPI(title="CHRONOS AI Studio",version="0.1.0",lifespan=lifespan)
+    app=FastAPI(title="CHRONOS AI Studio",version="0.2.0",lifespan=lifespan)
     app.state.store=store
     app.state.pipeline=pipeline
     def auth(authorization: str | None=Header(default=None)):
@@ -53,18 +55,25 @@ def create_app(root=config.DATA, token=config.TOKEN, provider=None):
         import shutil
         return {"provider":provider.name if provider else "Offline draft","model":getattr(provider,"model",None),
             "render_available":bool(shutil.which("ffmpeg") and shutil.which("ffprobe")),"budget":"No paid API required",
-            "approval":"Required for rendering and final export","deployment":"Single-worker CPU"}
+            "approval":"Required for rendering and final export","deployment":"Single-worker CPU + optional private GPU worker","visual_engines":engine_options(),"voice_engines":voice_options(),"model_status":provider.status() if provider and hasattr(provider,"status") else {"configured":False,"reachable":False}}
+    def check_engines(brief):
+        if not engine_options().get(brief.visual_engine):
+            raise HTTPException(422,"Visual engine is not configured on this worker")
+        if not voice_options().get(brief.voice_engine):
+            raise HTTPException(422,"Voice engine is not configured on this worker")
     @app.get("/api/projects",dependencies=guard)
     def projects():
         return store.list()
     @app.post("/api/projects",dependencies=guard,status_code=201)
     def create(brief: Brief):
+        check_engines(brief)
         return store.create(brief.model_dump(mode="json"))
     @app.get("/api/projects/{pid}",dependencies=guard)
     def project(pid:str):
         return store.get(pid)
     @app.put("/api/projects/{pid}/brief",dependencies=guard)
     def edit(pid:str,brief:Brief,revision:int=Query(ge=0)):
+        check_engines(brief)
         return store.change(pid,["draft","rejected","planning_failed"],"draft",{"brief":brief.model_dump(mode="json"),"agents":[],"approvals":[],"error":None,**{k:None for k in ("research","plan","script","storyboard","packaging","preflight","render","qa")}},revision)
     @app.put("/api/projects/{pid}/reference",dependencies=guard)
     async def reference(pid:str,request:Request,revision:int=Query(ge=0)):
@@ -110,7 +119,7 @@ def create_app(root=config.DATA, token=config.TOKEN, provider=None):
     @app.get("/api/projects/{pid}/preview/{filename}",dependencies=guard)
     def preview(pid:str,filename:str):
         p=store.get(pid)
-        if p["status"] not in ["awaiting_final_approval","released"] or filename not in ("video.mp4","thumbnail.png","captions.srt","script.txt"):
+        if p["status"] not in ["awaiting_final_approval","released"] or filename not in ("video.mp4","thumbnail.png","captions.srt","captions.vtt","script.txt","render-manifest.json"):
             raise HTTPException(404,"Preview unavailable")
         file=store.directory(pid)/filename
         if not file.is_file(): raise HTTPException(404,"File missing")

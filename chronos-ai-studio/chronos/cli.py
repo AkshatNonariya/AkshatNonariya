@@ -6,10 +6,10 @@ from .store import Store
 from .pipeline import Pipeline
 from .render import export
 
-def demo(output:Path):
+def demo(output:Path,visual_engine="motion"):
     store=Store(output)
     pipe=Pipeline(store)
-    brief=Brief(topic="How to evaluate a claim",preview=True,sources=[Source(label="Demo notes",note="A useful check is to compare the claim with its original source and inspect the context.")])
+    brief=Brief(topic="How to evaluate a claim",preview=True,visual_engine=visual_engine,sources=[Source(label="Demo notes",note="A useful check is to compare the claim with its original source and inspect the context.")])
     p=store.create(brief.model_dump(mode="json"))
     pipe.start(p["id"],p["revision"]); p=pipe.plan(p["id"])
     if p["status"]!="awaiting_script_approval": raise RuntimeError(p["error"])
@@ -24,8 +24,8 @@ def demo(output:Path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest="command",required=True)
-    d=sub.add_parser("demo");d.add_argument("--output",type=Path,default=Path("demo-data"))
+    d=sub.add_parser("demo");d.add_argument("--output",type=Path,default=Path("demo-data"));d.add_argument("--visual-engine",choices=["motion","blender"],default="motion")
     args=parser.parse_args()
-    if args.command=="demo": demo(args.output.resolve())
+    if args.command=="demo": demo(args.output.resolve(),args.visual_engine)
 
 if __name__=="__main__": main()

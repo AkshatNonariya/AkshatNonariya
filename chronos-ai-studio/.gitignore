@@ -7,3 +7,5 @@ dist/
 *.sqlite*
 .DS_Store
 demo-data/
+blender-demo/
+space-package/

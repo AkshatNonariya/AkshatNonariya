@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 class Source(BaseModel):
@@ -14,6 +15,8 @@ class Brief(BaseModel):
     minutes: int = Field(default=5, ge=4, le=8)
     sources: list[Source] = Field(default_factory=list, max_length=12)
     preview: bool = False
+    visual_engine: Literal['auto','motion','blender','wan'] = 'motion'
+    voice_engine: Literal['flite','piper'] = 'flite'
 
     @field_validator("style")
     @classmethod

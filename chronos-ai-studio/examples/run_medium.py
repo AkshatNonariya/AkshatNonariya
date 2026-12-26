@@ -1,4 +1,5 @@
 """Run a deliberately approved educational fixture. Not for automatic production use."""
+import argparse
 import json
 from pathlib import Path
 from chronos.models import Brief, Decision
@@ -7,8 +8,10 @@ from chronos.pipeline import Pipeline
 from chronos.render import export
 if __name__=="__main__":
     base=Path(__file__).resolve().parent
-    b=Brief.model_validate_json((base/"medium_brief.json").read_text())
-    store=Store(base.parent/"data"/"medium-demo")
+    parser=argparse.ArgumentParser();parser.add_argument("--visual-engine",choices=["motion","blender"],default="motion");parser.add_argument("--output",type=Path,default=base.parent/"data"/"medium-demo")
+    args=parser.parse_args()
+    b=Brief.model_validate_json((base/"medium_brief.json").read_text()).model_copy(update={"visual_engine":args.visual_engine})
+    store=Store(args.output.resolve())
     pipe=Pipeline(store)
     p=store.create(b.model_dump(mode="json"))
     pipe.start(p["id"],p["revision"])

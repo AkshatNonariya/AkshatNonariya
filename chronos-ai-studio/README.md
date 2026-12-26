@@ -1,6 +1,6 @@
 # CHRONOS AI Studio
 
-CPU-first, approval-gated, multi-agent YouTube production workspace. Version 0.1.0 is an executable MVP, based on the MIT-licensed [youtube-agent-skill](https://github.com/Jakeschincariol/youtube-agent-skill) toolkit by Jakeschincariol. Its original license, skills, and Python utilities are in `vendor/youtube-agent-skill/`. See `UPSTREAM.md` there for provenance.
+CPU-first, approval-gated, multi-agent YouTube production workspace. Version 0.2.0 is an executable Phase 2 MVP, based on the MIT-licensed [youtube-agent-skill](https://github.com/Jakeschincariol/youtube-agent-skill) toolkit by Jakeschincariol. Its original license, skills, and Python utilities are in `vendor/youtube-agent-skill/`. See `UPSTREAM.md` there for provenance.
 
 ## What's implemented
 
@@ -9,7 +9,7 @@ CPU-first, approval-gated, multi-agent YouTube production workspace. Version 0.1
 - Separate deterministic offline agents and optional local/self-hosted Ollama-backed research, strategy, scriptwriting and packaging. The offline path builds an evidence-based draft from your supplied notes; it is not autonomous web research.
 - SQLite state, revision checks, restart recovery, audit log, failed-render retry.
 - Human approval is mandatory before rendering and again before the final export. The API enforces these checks, not just the UI.
-- Original procedural graphics, optional user-owned reference image, animated 2D and cinematic-style scenes, English synthesized narration, H.264/AAC MP4, approximate SRT subtitles, thumbnail, metadata, chapter suggestions, edit review and zipped export.
+- Original CPU motion graphics, optional user-owned reference image, actual Blender 3D scene animation, optional operator-configured Wan/ComfyUI video worker, English CPU narration or optional neural Piper voice, H.264/AAC MP4, measured-cue SRT/WebVTT subtitles, thumbnail, metadata, chapter suggestions, edit review and zipped export.
 - Upstream hook scoring, title linting, chapter suggestions and dead-air review execute on actual project outputs. These are heuristics, not predicted view counts.
 - Responsive, token-protected single-user web workspace and REST API.
 - Docker deployment packaging and GitHub Actions test/demo-artifact workflow.
@@ -40,7 +40,7 @@ export OLLAMA_MODEL=qwen2.5:3b
 python -m uvicorn chronos.api:app --host 127.0.0.1 --port 7860 --workers 1
 ```
 
-Model calls use JSON contracts with validated source IDs and duration ranges. The adapter is optional, not a hosted free inference guarantee. No model is installed by this application. In cloud deployment use a private/secured Ollama endpoint; do not expose an unauthenticated Ollama service to the public internet.
+Model calls use JSON contracts with validated source IDs and duration ranges. The adapter is optional, not a hosted free inference guarantee. The studio checks the configured endpoint and installed-model availability through its authenticated settings endpoint. For a private HTTPS gateway, set the optional secret CHRONOS_OLLAMA_TOKEN. No model is installed by this application. In cloud deployment use a private/secured Ollama endpoint; do not expose an unauthenticated Ollama service to the public internet.
 
 ## Cloud deployment
 
@@ -62,7 +62,57 @@ docker run --rm -p 127.0.0.1:7860:7860 -e CHRONOS_TOKEN -v chronos_data:/data ch
 
 Place the production service behind HTTPS; the application requires the token for all project API and media/export routes. Use one worker and one replica (SQLite and the in-process job queue are intentionally single-instance); restrict access and set storage/compute quotas externally. Docker daemon access and a cloud account are not bundled. Free-tier limits, persistence and runtime availability depend on the selected provider; do not enable paid resources without authorization.
 
-GitHub Actions can test the repo and render a fixture in the cloud, uploading an export artifact. This is a cloud CI job, not a live deployment. The workflow has not been executed on GitHub in this environment. The sample CLI approvals apply to fixtures only.
+GitHub Actions can test the repo and render a fixture in the cloud, uploading an export artifact. This is a cloud CI job, not a live deployment. The workflow has not been executed on GitHub in this environment. The sample CLI approvals apply to fixtures only. Phase 2 CI adds a real Blender preview job, a Docker build/start smoke job, and a deployable Docker Space artifact.
+
+## Phase 2 production engines
+
+### Visuals
+
+Choose **Auto**, **Motion**, **Blender**, or **Wan** on the dashboard. Existing
+projects default to Motion; new dashboard projects default to Auto. Auto never
+invokes the GPU service. Motion is CPU-only. Blender adds short original 3D
+animation loops to cinematic scenes (orbit, network or data geometry). The 2D
+infographic scenes remain in the edit, keeping a hybrid production style.
+
+Install Blender locally or build the optional Docker variant:
+
+```sh
+docker build --build-arg WITH_BLENDER=1 -t chronos-blender .
+```
+
+Blender preview uses 8 rendered frames and regular video uses 16 rendered frames
+per cinematic clip, assembled into loops for the scene duration. This is a
+lightweight, original visual system rather than photorealistic AI animation.
+Wan uses an operator-provided GPU endpoint and API-format workflow, with no
+silent fallback. See [configuration](deploy/wan-workflow-configuration.md).
+
+### Narration and captions
+
+The default Flite backend is offline. Optional Piper neural voice requires the
+`piper` executable and a licensed voice model (.onnx and .onnx.json). Set
+`CHRONOS_PIPER_MODEL=/path/to/voice.onnx`; ensure the executable is installed on
+the worker. Review the individual voice's license before publishing. Both engines
+write measured cue timestamps; final QA checks positive, monotonic, in-range
+caption intervals. The render manifest records the actual engine for every scene.
+
+### Free CPU cloud package
+
+Run:
+
+```sh
+python scripts/prepare_space.py space-package
+```
+
+Create a Docker Space in your own Hugging Face account using CPU Basic hardware
+and upload the generated directory's contents. Set the private `CHRONOS_TOKEN`
+secret (at least 24 random characters) in the Space settings. Use Motion to avoid
+GPU requirements. The generated Docker image uses ephemeral writable storage
+for the free option: projects can be lost on restart, so export finished work.
+No paid persistent volume, GPU, or inference provider is provisioned.
+
+Official settings: https://huggingface.co/docs/hub/en/spaces-sdks-docker and
+https://huggingface.co/docs/hub/spaces-overview . For permanent data use a
+user-controlled durable volume on your own Docker host.
 
 ## Tests
 
@@ -70,7 +120,8 @@ GitHub Actions can test the repo and render a fixture in the cloud, uploading an
 python -m unittest discover -s tests -v
 node --check chronos/static/app.js
 python -m chronos.cli demo --output demo-data
-PYTHONPATH=. python examples/run_medium.py
+python -m chronos.cli demo --output blender-demo --visual-engine blender
+PYTHONPATH=. python examples/run_medium.py --visual-engine blender
 ```
 
 The medium fixture is original educational material; no live YouTube upload occurs. The example is intentionally pre-approved for testing, records its fixture decisions, and does not bypass production endpoints.
@@ -90,8 +141,8 @@ The API exposes health, settings, project creation and edit, planning, revision-
 - MVP single-user server. Not an internet-scale multi-tenant SaaS; no billing, OAuth users, distributed queues or automated storage cleanup.
 - Offline mode is deterministic (not a language model); the optional Ollama integration has a test double and still requires verification against your chosen running model.
 - Source URLs are stored for review, not fetched automatically. User notes are unverified; the studio does not claim independent fact checking.
-- Hybrid visuals are original 2D motion graphics plus simple cinematic-style graphics and optional user-provided still images. This is not learned text-to-video, photorealistic 3D, Blender, or Wan video generation. No licensed stock footage or music is fetched.
-- Captions use proportional timings, not speech recognition; listen and correct before uploading. Synthetic speech may need improvement.
+- Hybrid visuals combine the original 2D graphics with real procedural Blender 3D geometry when the Blender engine is selected. The optional Wan/ComfyUI adapter supports true text-to-video when connected to a working GPU worker; no model weights or GPU service are bundled. No licensed stock footage or music is fetched.
+- Caption cues are synthesized separately, timed using actual PCM sample counts, and exported as SRT and WebVTT. This is not word-level forced alignment; review pronunciation, sentence pacing and timing before uploading.
 - The 4–8 minute target is a QA gate for regular productions. Preview mode is exempt. Actual duration depends on spoken text. Rejected projects can revise the brief and replan; preview renders are not automatically publication-ready.
 - YouTube upload is deliberately manual; no OAuth tokens or account publishing permission are present.
-- Docker configuration is provided, but requires a Docker-enabled environment and an actual hosting account. Browser E2E could not run in the build environment because its installed Chromium command lacked the browser executable.
+- Docker and Compose configuration are provided, plus a Docker Space package builder. Live hosting still requires your cloud account and secrets; free hardware can sleep and lose ephemeral data. Browser E2E is not verified in this development environment.
