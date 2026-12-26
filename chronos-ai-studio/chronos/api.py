@@ -74,7 +74,7 @@ def create_app(root=config.DATA, token=config.TOKEN, provider=None):
     @app.put("/api/projects/{pid}/brief",dependencies=guard)
     def edit(pid:str,brief:Brief,revision:int=Query(ge=0)):
         check_engines(brief)
-        return store.change(pid,["draft","rejected","planning_failed"],"draft",{"brief":brief.model_dump(mode="json"),"agents":[],"approvals":[],"error":None,**{k:None for k in ("research","plan","script","storyboard","packaging","preflight","render","qa")}},revision)
+        return store.change(pid,["draft","rejected","planning_failed","render_failed"],"draft",{"brief":brief.model_dump(mode="json"),"agents":[],"approvals":[],"error":None,**{k:None for k in ("research","plan","script","storyboard","packaging","preflight","render","qa")}},revision)
     @app.put("/api/projects/{pid}/reference",dependencies=guard)
     async def reference(pid:str,request:Request,revision:int=Query(ge=0)):
         p=store.get(pid)

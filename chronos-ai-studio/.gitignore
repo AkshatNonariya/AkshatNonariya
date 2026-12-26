@@ -9,3 +9,7 @@ dist/
 demo-data/
 blender-demo/
 space-package/
+
+*.onnx
+*.onnx.json
+*.safetensors

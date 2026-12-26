@@ -89,7 +89,7 @@ silent fallback. See [configuration](deploy/wan-workflow-configuration.md).
 ### Narration and captions
 
 The default Flite backend is offline. Optional Piper neural voice requires the
-`piper` executable and a licensed voice model (.onnx and .onnx.json). Set
+`piper` executable and a licensed voice model (.onnx and .onnx.json). If using Docker, build with WITH_PIPER=1 and mount the licensed voice files on the worker. Set
 `CHRONOS_PIPER_MODEL=/path/to/voice.onnx`; ensure the executable is installed on
 the worker. Review the individual voice's license before publishing. Both engines
 write measured cue timestamps; final QA checks positive, monotonic, in-range

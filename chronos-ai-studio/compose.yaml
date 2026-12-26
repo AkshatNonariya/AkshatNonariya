@@ -4,6 +4,7 @@ services:
       context: .
       args:
         WITH_BLENDER: "${WITH_BLENDER:-0}"
+        WITH_PIPER: "${WITH_PIPER:-0}"
     ports:
       - "127.0.0.1:7860:7860"
     environment:
@@ -15,6 +16,7 @@ services:
       CHRONOS_COMFY_URL: "${CHRONOS_COMFY_URL:-}"
       CHRONOS_COMFY_WORKFLOW: "${CHRONOS_COMFY_WORKFLOW:-}"
       CHRONOS_COMFY_TOKEN: "${CHRONOS_COMFY_TOKEN:-}"
+      CHRONOS_PIPER_MODEL: "${CHRONOS_PIPER_MODEL:-}"
     volumes:
       - chronos-data:/data
       - ./deploy:/workflows:ro

@@ -102,6 +102,18 @@ class Phase2ApiTests(unittest.TestCase):
                 r=c.get("/api/settings",headers=h).json()
                 self.assertTrue(r["visual_engines"]["motion"]);self.assertTrue(r["voice_engines"]["flite"])
                 self.assertEqual(c.post("/api/projects",headers=h,json={"topic":"A sample","voice_engine":"unknown"}).status_code,422)
+    def test_failed_render_can_revise_and_resets_approvals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app=create_app(Path(tmp))
+            with TestClient(app) as c:
+                p=c.post("/api/projects",json={"topic":"A sample"}).json()
+                store=app.state.store
+                failed=store.change(p["id"],["draft"],"render_failed",{"approvals":[{"gate":"script","approved":True}],"error":"test"})
+                revised=c.put(f"/api/projects/{p['id']}/brief?revision={failed['revision']}",json={"topic":"Revised sample"})
+                self.assertEqual(revised.status_code,200)
+                self.assertEqual(revised.json()["status"],"draft")
+                self.assertEqual(revised.json()["approvals"],[])
+
     def test_unconfigured_wan_is_rejected(self):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp:

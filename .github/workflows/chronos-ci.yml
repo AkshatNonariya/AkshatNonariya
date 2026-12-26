@@ -52,9 +52,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg fonts-dejavu-core
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg fonts-dejavu-core libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri xvfb xauth
       - run: pip install -r requirements.txt
-      - run: python -m chronos.cli demo --visual-engine blender --output blender-demo
+      - run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python -m chronos.cli demo --visual-engine blender --output blender-demo
       - uses: actions/upload-artifact@v4
         with:
           name: chronos-blender-preview

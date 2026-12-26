@@ -1,5 +1,5 @@
 """Optional original Blender geometry and configured Wan/ComfyUI video adapter."""
-import json,re,secrets,shutil,subprocess,time,urllib.parse
+import json,os,re,secrets,shutil,subprocess,time,urllib.parse
 from pathlib import Path
 import httpx
 from . import config
@@ -36,7 +36,8 @@ def blender_clip(directory,stem,title,topic,preview=True):
     preset=visual_preset(title,topic)
     width,height=(320,180) if preview else (480,270)
     cmd=[config.BLENDER_BIN,"-b","-t","2","--factory-startup","-P",str(config.ROOT/"chronos"/"blender_scene.py"),"--",str(out),preset,str(frames),str(width),str(height)]
-    result=subprocess.run(cmd,cwd=directory,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=240,text=True)
+    result=subprocess.run(cmd,cwd=directory,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=240,text=True,
+                          env={**os.environ,"LIBGL_ALWAYS_SOFTWARE":os.environ.get("LIBGL_ALWAYS_SOFTWARE","1")})
     if result.returncode or len(list(out.glob("frame*.png")))!=frames: raise RuntimeError("Blender rendering failed: "+result.stdout[-700:])
     target=directory/f"{stem}-broll.mp4"
     from .render import run

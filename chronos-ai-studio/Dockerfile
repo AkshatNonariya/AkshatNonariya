@@ -1,11 +1,13 @@
 FROM python:3.12-slim
 ARG WITH_BLENDER=0
+ARG WITH_PIPER=0
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core \
-    && if [ "$WITH_BLENDER" = "1" ]; then apt-get install -y --no-install-recommends blender; fi \
+    && if [ "$WITH_BLENDER" = "1" ]; then apt-get install -y --no-install-recommends blender libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri; fi \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && if [ "$WITH_PIPER" = "1" ]; then pip install --no-cache-dir piper-tts; fi
 COPY chronos chronos
 COPY vendor vendor
 RUN useradd -m -u 10001 studio && mkdir -p /data && chown studio:studio /data
